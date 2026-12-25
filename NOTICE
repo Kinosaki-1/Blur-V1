@@ -1,0 +1,21 @@
+Blur v1
+Copyright (C) 2026 Johan (J-ohan1)
+https://github.com/J-ohan1/Blur-V1
+
+This project is licensed under the GNU General Public License v3.0 (GPL-3.0).
+See the LICENSE file in the root of this repository for the full license text.
+
+Permissions and Requirements (Summary Only - LICENSE Controls):
+- Commercial use, modification, distribution, and private use are permitted.
+- Source code must remain disclosed and unobfuscated when distributing modified
+  or unmodified copies under GPL-3.0.
+- Derivative works must be licensed under GPL-3.0 (or a later version).
+- State significant changes made to the original files.
+- Keep original copyright and license notices intact.
+
+Bundled Assets Note:
+- This repository contains the exported Luau source code under src/ and
+  unified project documentation in DOCS.md.
+- Third-party Roblox Asset IDs, meshes, audio IDs, or external models referenced
+  in a user's own Roblox place remain subject to their respective creators'
+  terms and Roblox platform terms of service.
