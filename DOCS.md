@@ -1,147 +1,138 @@
-# Blur v1: Complete Operator, Architecture & Reference Manual
+# Blur v1: Complete User Manual & Technical Encyclopedia
 
 **Version:** `1.0.0`
 **License:** GNU General Public License v3.0 (GPL-3.0)
 **Copyright:** (C) 2026 Kinosaki (Kinosaki-1)
 **Repository:** https://github.com/Kinosaki-1/Blur-V1
 
-Every system, constant, API, priority rule, window type, command, preset, and node operator in this manual is verified directly against the exported Luau source code under `src/` (91 files, ~63,000 lines).
+This manual is a complete, plain-English translation of the Blur v1 codebase (`91` exported Luau source files, `~63,000+` lines of code). It explains **how every feature actually works under the hood**, **how a human operates every window, button, slider, fader, and modal step by step**, **every single one of the 513 registered node operators**, and **full end-to-end worked show examples**.
 
 ---
 
 ## Table of Contents
 
-1. [System Overview & Architecture](#1-system-overview--architecture)
-2. [Quick Setup & Configuration (`Settings.luau`)](#2-quick-setup--configuration-settingsluau)
-3. [Stage Rigging, `use` Folder Contract & Auto-Detection](#3-stage-rigging-use-folder-contract--auto-detection)
-4. [Console UI, 16x8 Grid, Themes, Popups & Localization](#4-console-ui-16x8-grid-themes-popups--localization)
-5. [Programmer, Selections, `Blurtricks`, Encoders & Priority Arbitration](#5-programmer-selections-blurtricks-encoders--priority-arbitration)
-6. [Faders, Masters, Speedmasters, Playbacks & Cue Stacks](#6-faders-masters-speedmasters-playbacks--cue-stacks)
-7. [Effects, 3D Cascading, Pixel Frames & Steps (ADSR + MIB)](#7-effects-3d-cascading-pixel-frames--steps-adsr--mib)
-8. [Timecode Timeline & Live Show Recorder](#8-timecode-timeline--live-show-recorder)
-9. [Lasers, Gobos & Beam Textures](#9-lasers-gobos--beam-textures)
-10. [Visual Node Engine (`TDEngine`), `TDRuntime` & Display Projection Mapping](#10-visual-node-engine-tdengine-tdruntime--display-projection-mapping)
-11. [Audio Engine, Speakers & Audio-Reactive Lighting](#11-audio-engine-speakers--audio-reactive-lighting)
-12. [Stage Hardware: Hoists, Pyro, Fireworks, OmegaFX, Drones, Cams & Crowd](#12-stage-hardware-hoists-pyro-fireworks-omegafx-drones-cams--crowd)
-13. [Macros, Show Commands (`;`), Roles & `Rig.security`](#13-macros-show-commands--roles--rigsecurity)
-14. [Persistence, DataStore Limits, Flux Importer & Diagnostics](#14-persistence-datastore-limits-flux-importer--diagnostics)
-15. [Worked End-to-End Live Show Examples](#15-worked-end-to-end-live-show-examples)
-16. [Known Code Gaps & Release Notes (v1.0.0)](#16-known-code-gaps--release-notes-v100)
-17. [Appendix A: Complete 513-Operator Node Reference (`TDEngine`)](#17-appendix-a-complete-513-operator-node-reference-tdengine)
-18. [Appendix B: Complete 150 Built-in Laser Presets](#18-appendix-b-complete-150-built-in-laser-presets)
-19. [Appendix C: Complete 91-File Source Code Inventory](#19-appendix-c-complete-91-file-source-code-inventory)
+1. [What Blur v1 Is & How Everything Connects](#1-what-blur-v1-is--how-everything-connects)
+2. [Setup, `Settings.luau`, Whitelist & Roles](#2-setup-settingsluau-whitelist--roles)
+3. [Stage Rigging & The `use/` Folder Contract](#3-stage-rigging--the-use-folder-contract)
+4. [Console Boot, 16x8 Grid, Windows, Themes, Popups & 11 Languages](#4-console-boot-16x8-grid-windows-themes-popups--11-languages)
+5. [Selecting Fixtures, Creating & Editing Groups & `Blurtricks`](#5-selecting-fixtures-creating--editing-groups--blurtricks)
+6. [Encoders, Attributes, Locate, Blind, Park, Stomp, Freeze & Undo (`Oops`)](#6-encoders-attributes-locate-blind-park-stomp-freeze--undo-oops)
+7. [The Exact 12-Tier Priority System (Why a Fixture Shows What It Shows)](#7-the-exact-12-tier-priority-system-why-a-fixture-shows-what-it-shows)
+8. [Faders, Masters, Speedmasters, Playbacks, Cue Stacks & Recipes](#8-faders-masters-speedmasters-playbacks-cue-stacks--recipes)
+9. [Creating Effects (Waveforms, Pixel Frames, 3D Cascading & Lasers)](#9-creating-effects-waveforms-pixel-frames-3d-cascading--lasers)
+10. [Steps (ADSR Envelopes & Move In Black)](#10-steps-adsr-envelopes--move-in-black)
+11. [Timecode Timeline & Live Show Recorder](#11-timecode-timeline--live-show-recorder)
+12. [Visual Node Engine: How Nodes Work, How to Wire Them & Presets](#12-visual-node-engine-how-nodes-work-how-to-wire-them--presets)
+13. [Audio Engine, Spatial Speakers & Audio-Reactive Lighting](#13-audio-engine-spatial-speakers--audio-reactive-lighting)
+14. [Stage Hardware: Hoists, Pyro, Fireworks, OmegaFX, Drones, Cams & Crowd](#14-stage-hardware-hoists-pyro-fireworks-omegafx-drones-cams--crowd)
+15. [Macros, Show Commands (`;`), Roles & `Rig.security` Barriers](#15-macros-show-commands--roles--rigsecurity-barriers)
+16. [Showfiles, DataStore Limits, Flux Importer & ProTools](#16-showfiles-datastore-limits-flux-importer--protools)
+17. [Worked End-to-End Live Show Recipes](#17-worked-end-to-end-live-show-recipes)
+18. [Troubleshooting ("Why Is There No Output?")](#18-troubleshooting-why-is-there-no-output)
+19. [Known Code Gaps & Release Notes (v1.0.0)](#19-known-code-gaps--release-notes-v100)
+20. [Complete 513-Operator Node Encyclopedia (`TDEngine`)](#20-complete-513-operator-node-encyclopedia-tdengine)
+21. [Complete 150 Built-in Laser Presets](#21-complete-150-built-in-laser-presets)
+22. [Complete 91-File Source Code Inventory](#22-complete-91-file-source-code-inventory)
 
 ---
 
-## 1. System Overview & Architecture
+## 1. What Blur v1 Is & How Everything Connects
 
-Blur v1 is a free, unobfuscated, open-source virtual stage lighting, laser, visual, audio, pyro, firework, drone, hoist, crowd-sync, and broadcast-camera show-control suite for Roblox Studio.
+Blur v1 is a complete live show-control desk inside Roblox Studio. Instead of installing ten separate systems (lighting desk + laser switcher + GIF player + pyro trigger + firework launcher + hoist controller + drone swarm + camera switcher + crowd glowsticks + admin commands), Blur puts everything behind **one unified console**, **one shared showfile**, **one role system**, and **one BPM/Timecode clock**.
 
-### 1.1 High-Level Data Flow
+### 1.1 The Three-Layer Architecture
 
 ```text
-User Input (Console SurfaceGui/ScreenGui, Encoders, Faders, Keybinds, Chat ';', Timecode, Audio)
-        |
-        v
-Client State & Engines (Stages/Main/Runtime/ConsoleApp/Modules/*)
-  - State.luau (shared state, tabs, pages, pools, undo stack, speedmasters, master cache)
-  - Fixtures.luau (12-tier priority arbitration, DMX-style attributes, beams, lasers)
-  - Effects.luau / Cascade3DEngine.luau / Steps.luau / Timecode.luau
-  - TDRuntime.luau + TDEngine/* (513 node operators -> EditableImage -> LED displays)
-  - AudioEngine.luau / PyroEngine.luau / DroneEngine.luau / CamsEngine.luau / CrowdEngine.luau
-        |
-        v  (kitFolder.Net remotes + throttled sync)
-Server Authority (Stages/Main/Runtime/ServerHost.luau)
-  - Role checks, showfile DataStore persistence (4 MB / 50-char guards), history snapshots
-  - Hoist Heartbeat physics loop (RopeConstraint offsets + homing)
-  - Server-side commands (;announce, ;kick, ;bring, ;tp, ;respawn, ;god, ;speed)
-  - Broadcast fan-out to all connected clients (addonState, blackout, bpm, fader, hoist)
-        |
-        v
-Stage Output (Workspace.Blur.Stages.Main.Rig.*)
-  - Fixtures, pixels (optionally batched by Reducer.luau), lasers, displays, speakers,
-    hoists, pyro emitters, firework launchers, drone swarms, cameras, security walls,
-    and player Backpack crowd glowstick Tools
++-----------------------------------------------------------------------+
+| 1. PLAYER / OPERATOR CONSOLE (Client: AppMain.client.luau + Modules/) |
+|    - Draws the 16x8 window grid (on 3D desk SurfaceGui or 2D Screen)  |
+|    - Holds local programmer selections, open editors, UI language     |
+|    - Runs smooth 60 FPS RenderStepped loops:                          |
+|        * Effects.luau (math waves, pixel frames, lasers, 3D cascade)  |
+|        * Steps.luau (ADSR step sequences + Move In Black)             |
+|        * TDRuntime.luau (node graph -> EditableImage -> LED displays) |
+|        * CamsEngine.luau (smooth camera damping + respawn restore)    |
+|    - Computes final attribute value per fixture via 12-tier priority  |
++-----------------------------------+-----------------------------------+
+                                    |
+                          kitFolder.Net remotes
+                                    |
++-----------------------------------v-----------------------------------+
+| 2. SERVER AUTHORITY (Server: Bootstrap.server.luau + ServerHost.luau) |
+|    - Checks whitelist / role permissions before honoring actions      |
+|    - Saves & loads showfiles in DataStore with 4 MB & 50-char guards  |
+|    - Keeps FIFO history snapshots & autosave timer                    |
+|    - Steps hoist RopeConstraint physics on RunService.Heartbeat       |
+|    - Executes server commands (;announce, ;kick, ;bring, ;tp, etc.)   |
+|    - Replicates live state changes to every connected player          |
++-----------------------------------+-----------------------------------+
+                                    |
++-----------------------------------v-----------------------------------+
+| 3. PHYSICAL STAGE OUTPUT (Workspace.Blur.Stages.Main.Rig.*)           |
+|    - main/      (moving profiles, washes, PARs, blinders, bars, etc.) |
+|    - hoist/     (moving chain trusses)                                |
+|    - pyro/      (emitter-driven flames, CO2, sparks, haze, confetti)  |
+|    - fireworks/ (launchers + custom 3D shells + OmegaFX sequences)    |
+|    - cams/      (hidden broadcast camera targets)                     |
+|    - speakers/  (spatial Sound emitters + EQ role filters)            |
+|    - drones/    (swarm units animated via formation coordinates)      |
+|    - security/  (rank-gated collision & privacy barrier parts)        |
++-----------------------------------------------------------------------+
 ```
 
-### 1.2 Boot Sequence (`Core/Bootstrap.server.luau`)
+### 1.2 What Happens Every Millisecond When You Run Play
 
-When Play starts on the server:
+1. `Core/Bootstrap.server.luau` runs first on the server:
+   - Sets `SoundService.DefaultListenerLocation = Enum.ListenerLocation.Character` so spatial speakers get louder as players walk toward the stage and quieter as they walk away.
+   - If `workspace.StreamingEnabled` is turned on, it loops through every `Model` under `Stages.*.Rig` and sets `ModelStreamingMode = Enum.ModelStreamingMode.Persistent` so moving heads, lasers, and LED walls never unload from far away.
+   - Hides every placeholder camera model inside `Rig.cams` (`Transparency = 1`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false`, disables Decals/Textures/Guis inside `Rig.cams`) so players never see floating camera boxes during a show.
+   - Tags each stage folder (`BlurStage_1`, ...) and its `ConsoleApp` (`BlurApp_1`, ...), then starts `ServerHost.start(version, index)`.
+2. `ServerHost.luau` loads the stage's `Settings.luau`, loads any saved showfile from `blur_v1_showfiles` (or falls back cleanly to `Core/DefaultShow.luau`), starts the `Heartbeat` hoist loop, and listens on `kitFolder.Net`.
+3. On each client, `AppMain.client.luau` boots the `State`, `Fixtures`, `Effects`, `Steps`, `Timecode`, `AudioEngine`, `PyroEngine`, `DroneEngine`, `CamsEngine`, `CrowdEngine`, `MacrosEngine`, `TDRuntime`, `Reducer`, `SecurityAndCommands`, `Modals`, `Shell`, `Canvas`, and `Window` modules.
+4. The 3D console panel starts as a plain black screen with bold `BLUR`, transitions through a rotating loading circle into a rounded welcome card showing your **Roblox headshot**, and waits for a click anywhere to reveal the full console workspace.
 
-1. Sets `SoundService.DefaultListenerLocation = Enum.ListenerLocation.Character` so spatial stage speakers attenuate from the player's avatar.
-2. Checks `workspace.StreamingEnabled`. When enabled, sets `ModelStreamingMode = Enum.ModelStreamingMode.Persistent` on every `Model` under each stage's `Rig` folder so distant fixtures, hoists, and displays never stream out mid-show.
-3. Hides physical camera placeholder models under `Rig.cams` (`Transparency = 1`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false`, disables Decals/Textures/SurfaceGuis/BillboardGuis inside `Rig.cams`).
-4. Strips any stale `BlurStage_*` / `BlurApp_*` tags, then tags each stage folder (`BlurStage_1`, `BlurStage_2`, ...) and its client app (`BlurApp_1`, `BlurApp_2`, ...).
-5. Spawns `require(entry.folder.Runtime.ServerHost).start(version, index)` for each stage folder inside `Workspace.Blur.Stages`.
+### 1.3 Why Every Player Can See the Same Show
 
-### 1.3 Runtime Update Loops
-
-| Module | Roblox Event | Responsibility |
-| :--- | :--- | :--- |
-| `ServerHost.luau` | `RunService.Heartbeat` | Advances active hoist raises/lowers, homing interpolations, and periodic hoist/flicker sync |
-| `Effects.luau` | `RunService.RenderStepped` | Steps active waveform effects, pixel frame animations, laser presets/frames, and `cascade3d` effects |
-| `Steps.luau` | `RunService.RenderStepped` | Advances timed ADSR step sequences (`wait -> attack -> dwell -> decay -> revert`) and `MIB` pre-moves |
-| `TDRuntime.luau` | Client loop | Cooks connected `TDEngine` node networks, writes output pixels into `EditableImage`, maps UV slices across LED panels |
-| `CamsEngine.luau` | Client camera loop | Smoothly damps/interpolates `CurrentCamera` between camera cues and restores camera on exit or `CharacterAdded` |
-| `SecurityAndCommands.luau` | `RenderStepped` / `Stepped` | Drives `;fly` (`BodyVelocity`) and `;noclip` collision overrides when toggled on |
-
-### 1.4 Client/Server Communication (`kitFolder.Net`)
-
-`ServerHost.luau` binds `local remotes = kitFolder.Net` and handles two primary classes of messages:
-
-- **Showfile / Store actions:** `save`, `quickSave`, `switchShowfile`, `deleteShowfile`, `listShowfiles`, `exportShowfile`, `importShowfile`, `clearShowData`, `listHistory`, `restoreHistory`, `toggleAutosave`, `setAutosaveInterval`, `loadTDCache`, `saveTDCache`, `inspectFlux`, `setRole`.
-- **Live Stage / Addon actions:** `blackout`, `bpm`, `raise`, `lower`, `stop`, `lock`, `unlock`, `view`, `restorePreset`, `restoreSaved`, `fx`, `fireworks`, plus `addonState` systems: `audio`, `beamTexture`, `command`, `drones`, `firework`, `fireworks`, `gif`, `laser`, `pyro`, `settings`, `tdvisual`.
+When Operator A moves a fader, triggers an effect, drops a color preset, launches drones, changes BPM, or fires pyro:
+- Client A updates locally immediately (so there is zero input lag for the operator).
+- Client A sends the action through `shared.sendAction(...)` or `shared.sendAddonAction(...)` to `ServerHost.luau`.
+- `ServerHost.luau` validates permissions, updates its authoritative state snapshot, and broadcasts the change to all connected clients (and late-joining players receive the current state snapshot when they connect).
 
 ---
 
-## 2. Quick Setup & Configuration (`Settings.luau`)
+## 2. Setup, `Settings.luau`, Whitelist & Roles
 
-User-editable configuration lives strictly at `Workspace.Blur.Stages.Main.Config.Settings` (`src/Stages/Main/Config/Settings.luau`) so future core updates never overwrite your access lists, stage name, or options.
+The **only** file you normally need to edit before pressing Play is:
+`Workspace.Blur.Stages.Main.Config.Settings` (`src/Stages/Main/Config/Settings.luau`).
 
-### 2.1 Quick Setup Checklist
+Keeping `Settings.luau` and `Rig` separate from `Core/` and `Runtime/` means you can update Blur's engine later without losing your patched fixtures, whitelist, or saved shows.
 
-1. Place the `Blur` kit model directly in `Workspace`.
-2. Open `Workspace.Blur.Stages.Main.Config.Settings` and adjust authentication, roles, beams, reducer, and showfile name.
-3. Place numbered fixture models inside `Workspace.Blur.Stages.Main.Rig` (`main`, `hoist`, `pyro`, `fireworks`, `cams`, `speakers`, `drones`, `security`).
-4. Enable **Game Settings > Security > Enable Studio Access to API Services** if you want DataStore showfile saves to persist across Studio playtests.
-5. Press **Play (F5)**, wait for the boot circle animation, see your headshot welcome screen, and click anywhere on the console panel to open the workspace.
+### 2.1 How Access Control Works (`AUTH_METHODS`)
 
-### 2.2 Every `Settings.luau` Option
+`AUTH_METHODS` is a list of one or more rules checked together:
 
-| Constant / Field | Default | Allowed Values / Range | What It Controls |
-| :--- | :--- | :--- | :--- |
-| `Version` | `"1.0.0"` | Semver string | Kit version identifier |
-| `AUTH_METHODS` | `{ "users" }` | Array of `"public"`, `"users"`, `"group"`, `"gamepass"`, `"asset"` | Who may open/operate the console (multiple methods combine) |
-| `ALLOWED_USERS` | `{ "Player1", "johangothisidbanned" }` | Usernames or numeric `UserId`s | Whitelisted operators when `"users"` is active |
-| `HARDCODED_ROLES` | `{ ["johangothisidbanned"] = Full Control }` | Built-in string or `{ role, fullControl, isOwner, scopes, can }` table | Grants role permissions (also auto-whitelists under `"users"`) |
-| `GROUP_ID` | `0` | Roblox Group ID | Group checked when `"group"` is in `AUTH_METHODS` |
-| `GROUP_MIN_RANK` | `0` | `0..255` | Minimum group rank for access |
-| `GAMEPASS_ID` | `0` | Gamepass ID | Gamepass checked when `"gamepass"` is active |
-| `ASSET_ID` | `0` | Asset/Shirt/Model ID | Owned asset checked when `"asset"` is active |
-| `KICK_ON_TAMPER` | `true` | `boolean` | Kicks players who fire protected admin remotes without permission |
-| `SHOW_NAME` | `"Show"` | String (truncated to 50 chars for DataStore key) | Primary DataStore key for this stage's showfile |
-| `SHOW_AUTOSAVE` | `false` | `boolean` | Enables periodic autosaving on the server |
-| `SHOW_EDITORS` | `{ "Player1", "johangothisidbanned" }` | Usernames or `UserId`s | Who can save/switch/delete showfiles |
-| `ENABLE_BEAMS` | `true` | `boolean` | Toggles volumetric beam rendering on fixtures |
-| `INDIVIDUAL_RAYCAST` | `false` | `boolean` | Per-fixture raycast beam occlusion (heavier GPU/CPU cost) |
-| `ENABLE_REDUCER` | `true` | `boolean` | Batches dense pixel `SpotLight`s via `Reducer.luau` (also toggleable in About) |
-| `WALLPAPER_ASSET` | `""` | `rbxassetid://...` or empty | Optional background wallpaper for the console canvas |
-| `WALLPAPER_TRANSPARENCY` | `0.65` | `0..1` | Transparency of the wallpaper behind UI windows |
-| `START_DOCKED` | `false` | `boolean` | Opens console docked to 2D `ScreenGui` on boot instead of 3D panel |
-| `DEFAULT_LOCALE` | `"en"` | 11 supported codes (see Section 4.4) | Initial console UI language |
+| Method | Who Gets Access | Configuration Used |
+| :--- | :--- | :--- |
+| `"public"` | Anyone who joins the server | None |
+| `"users"` | Anyone listed in `ALLOWED_USERS` or `HARDCODED_ROLES` | `ALLOWED_USERS`, `HARDCODED_ROLES` |
+| `"group"` | Anyone in your Roblox group at or above `GROUP_MIN_RANK` | `GROUP_ID`, `GROUP_MIN_RANK` (`0..255`) |
+| `"gamepass"` | Anyone owning the Gamepass | `GAMEPASS_ID` |
+| `"asset"` | Anyone owning the Roblox Asset/Shirt/Model | `ASSET_ID` |
 
-### 2.3 Built-in `HARDCODED_ROLES` Preset Strings
+You can combine multiple methods, for example `{ "users", "group" }`. The game/server owner **always** gets `"Full Control"` automatically even if they forget to list themselves.
 
-| Role String | Access Scope |
-| :--- | :--- |
-| `"Full Control"` | Everything enabled |
-| `"Lighting Op"` | Lights + Blackout + Layout + Record |
-| `"Laser Op"` | Lasers + Layout + Record |
-| `"Display / VJ"` | Displays / Visuals + Layout |
-| `"Pyro Tech"` | Pyro + Fireworks + Hoists + Layout |
-| `"Broadcast / Director"` | Cams + Layout |
+### 2.2 Setting Up Operators & Permissions (`HARDCODED_ROLES`)
 
-Custom role example inside `HARDCODED_ROLES`:
+You can assign roles by **Username** or numeric **UserId** (UserIds are safer if someone renames their Roblox account):
+
+- `"Full Control"` -> Everything enabled (lights, lasers, displays, pyro, fireworks, hoists, cams, clock, whitelist, layout, showfiles, record).
+- `"Lighting Op"` -> Lights, Blackout, Layout, Record.
+- `"Laser Op"` -> Lasers, Layout, Record.
+- `"Display / VJ"` -> Displays / Visuals, Layout.
+- `"Pyro Tech"` -> Pyro, Fireworks, Hoists, Layout.
+- `"Broadcast / Director"` -> Cams, Layout.
+
+Or write a custom permissions table directly:
 
 ```lua
 ["StageTechName"] = {
@@ -152,1259 +143,4042 @@ Custom role example inside `HARDCODED_ROLES`:
 }
 ```
 
-> **Note:** The Roblox place/server owner always receives Full Control automatically. Also note that `Settings.luau`'s Luau type alias `LocaleCode` currently lists `"en" | "es" | "fr" | "de" | "pt"`, whereas `Locale.luau` supports all **11** languages listed in Section 4.4.
+`KICK_ON_TAMPER = true` kicks players who try to bypass the UI and fire protected admin remotes directly without permission.
+
+### 2.3 Output, Performance, Showfile & Appearance Settings
+
+| Setting | Default | Plain-English Explanation |
+| :--- | :--- | :--- |
+| `Version` | `"1.0.0"` | Current Blur kit version string |
+| `SHOW_NAME` | `"Show"` | DataStore key for this stage (automatically truncated to 50 chars) |
+| `SHOW_AUTOSAVE` | `false` | When `true`, `ServerHost` periodically saves dirty showfiles automatically |
+| `SHOW_EDITORS` | `{ ... }` | Users permitted to save, switch, import, or delete showfiles |
+| `ENABLE_BEAMS` | `true` | Turns volumetric stage light beams on or off globally |
+| `INDIVIDUAL_RAYCAST` | `false` | Per-fixture beam occlusion raycasts (more realistic around walls, heavier cost) |
+| `ENABLE_REDUCER` | `true` | Automatic pixel `SpotLight` batching via `Reducer.luau` (also toggleable live in About) |
+| `WALLPAPER_ASSET` | `""` | Optional `rbxassetid://` image shown behind console windows |
+| `WALLPAPER_TRANSPARENCY` | `0.65` | `0` = fully opaque image, `1` = fully hidden |
+| `START_DOCKED` | `false` | `false` = starts on 3D in-world panel, `true` = docks straight to 2D `ScreenGui` |
+| `DEFAULT_LOCALE` | `"en"` | Default UI language on boot (each player can still switch their own language live) |
 
 ---
 
-## 3. Stage Rigging, `use` Folder Contract & Auto-Detection
+## 3. Stage Rigging & The `use/` Folder Contract
 
-Blur inspects numbered models inside `Workspace.Blur.Stages.Main.Rig` using `Core/FixtureSpecs.luau` (934 lines).
+Blur auto-detects every fixture in `Workspace.Blur.Stages.Main.Rig` by matching folder names against `Core/FixtureSpecs.luau` and inspecting each numbered model's **`use/`** folder.
 
-### 3.1 Canonical `Rig` Folder Layout
+### 3.1 Why the `use/` Folder Makes Custom Models Easy
+
+You can build or replace the visual 3D body of ANY fixture with anything you like (keep decorative meshes in a `model/` folder or outside `use/`). Blur **only** drives the controllable parts placed inside `use/`.
 
 ```text
-Workspace.Blur.Stages.Main.Rig/
-  main/             # Lighting fixtures, pixel bars, strobes, lasers, displays
-    profile/1, 2, ...
-    wash/1, 2, ...
-    par/1, 2, ...
-    laser/1, 2, ...
-    display/1, 2, ...
-    atomic/1, ...
-    jdc1/1, ...
-    magic blade/1, ...
-    magic panel/1, ...
-  hoist/            # Chain hoists with RopeConstraint rigs (1, 2, ...)
-  pyro/             # Category folders (Co2, Flames, Sparks, Geyser, Haze, Confetti, Fan) -> 1, 2, ...
-  fireworks/        # Category folders (Cakes, Mortars, Fountains, Towers) -> 1, 2, ...
-  cams/             # Named broadcast camera placeholders (auto-hidden at boot)
-  speakers/         # Spatial audio speaker models (1, 2, ...)
-  drones/           # Drone swarm units (1, 2, ...) + Positions.luau
-  security/         # Invisible BaseParts acting as rank-gated collision/privacy barriers
+Rig/main/<FixtureType>/1/
+  model/                <- Decorative casing / meshes (Blur ignores these!)
+  use/                  <- Everything Blur actually controls:
+    lamp/               <- (PAR / Wash / Spot) Glowing lens Part
+      light             <- SpotLight / PointLight / SurfaceLight
+      beam              <- Beam / cone mesh
+    lamps/              <- (Dual-mode Profile fixtures)
+      beam/             <- Sharp beam lens + light + beam
+      gobo/             <- Gobo projection lens + light + beams
+    pan                 <- (or use/motors/pan) Motor/pivot Part rotated horizontally
+    tilt                <- (or use/motors/tilt) Motor/pivot Part rotated vertically
+    spin                <- (or use/motors/spin) Optional continuous rotation motor
+    pixels/
+      1/                <- Primary row of LED pixel Parts (each can have child 'light')
+      2/                <- Secondary pixel row (used by tilting bars / JDC-style panels)
+      3/                <- Optional third pixel layer
 ```
 
-### 3.2 How the `use` Folder Contract Works
+For **Pyro and Fireworks**, the contract is even simpler:
 
-Each fixture model separates **visual casing** (any decorative meshes/parts or `model/` folder) from **controllable parts** inside a `use/` folder:
+```text
+Rig/pyro/<Category>/1/        (Categories: Co2, Flames, Sparks, Geyser, Haze, Confetti, Fan)
+  model/                      <- Optional casing meshes (empty works fine!)
+  use/
+    emitter                   <- Single anchored Part holding ParticleEmitters + optional Sound
 
-- **Lamp / Light / Beam:** `use/lamp`, `use/lamp/light`, `use/lamp/beam`, or for dual-mode profiles: `use/lamps/beam`, `use/lamps/beam/light`, `use/lamps/beam/beam`, `use/lamps/gobo`, `use/lamps/gobo/light`, `use/lamps/gobo/beams`.
-- **Motors:** `use/pan` (or `use/motors/pan`), `use/tilt` (or `use/motors/tilt`), `use/spin` (or `use/motors/spin`).
-- **Pixels:** `use/pixels/1/*` (primary strip/cells), `use/pixels/2/*` (secondary row, e.g. tilting bar LEDs), `use/pixels/3/*`.
-- **Pyro & Fireworks:** `use/emitter` (or `emitter1`, `emitter2`, ... or `particle`) holding `ParticleEmitter`s and optional `Sound`s. `PyroEngine.luau` checks `use/emitter*`, `use/particle`, or fallback `source`/`emitter` directly under the unit.
+Rig/fireworks/<Category>/1/   (Categories: Cakes, Mortars, Fountains, Towers)
+  model/                      <- Optional launcher casing meshes
+  use/
+    emitter                   <- Single anchored Part marking the launch point & angle
+```
 
-### 3.3 Built-in `FixtureSpecs.luau` Helper Profiles
+### 3.2 Complete Fixture Attributes & Ranges (`Core/FixtureSpecs.luau`)
 
-| Helper / Category | Registered Model Names | Key Attributes & Ranges |
-| :--- | :--- | :--- |
-| `makeProfileDef` | `profile`, `bad boy`, `mac viper profile`, `MAC_Viper_XIP_Roblox`, `Martin MAC Viper Profile`, `Maverick Silens 2X Profile`, `Maverick Storm 4 Profile`, `Ayrton Cobra`, `Robe MegaPointe`, `rush mh 7`, `sl-600`, `Profile Big asss ` | `dim`, `shutter`, `color`, `wheel` (`beam`/`gobo`), `iris` (`5..100`, def `100`), `gobo` (`0..15`, def `0`), `gobo spin` (`-100..100`, def `0`), `zoom` (def `25`, light `2.2..45`, beam `4.6..146.4`), `pan` (`-270..270`), `tilt` (`-125..125`), `spin` (def `-90`) |
-| `makeWashDef` | `wash`, `mac aura xb`, `rush mh 6`, `Ilumipod_ML_Roblox` | `dim`, `shutter`, `color`, `zoom` (def `50`, light `12..52`, beam `15..80`), `pan` (`-270..270`), `tilt` (`-115..115`) |
-| `makeParDef` | `par`, `freedom par`, `z100` | `dim`, `shutter`, `color` |
-| `makePixelBarDef` | `blinder`, `blinder 1/2/4/8`, `color force`, `color force 12/48`, `colorsun`, `line`, `line 2/4/8`, `patt`, `shocker 2/4` | Whole unit (`main`) + per-cell (`use/pixels/1`): `dim`, `shutter`, `color` |
-| `makeTiltPixelDef` | `tilt pixel`, `GLP_X4_Bar_20_Roblox` | `main.tilt` (`use/tilt` or `use/motors/tilt`) + `cell` (`use/pixels/2`) `dim`, `shutter`, `color` |
-| `makeStaticPixel` | `Astera Helios` | Static pixel tube attributes |
-| Direct Specs | `atomic`, `jdc1`, `q7`, `magic blade`, `magic panel`, `follow spotlight`, `display`, `laser`, `hoist`, `pyro`, `fireworks`, `drones`, `speakers` | Specialized attribute and multi-module mappings |
-| Modular Imported Specs | `Beam Bar 8`, `Beam Spot`, `Par Classic`, `LED Line`, `Pixel Bar 3Cell`, `Pixel Bar 4Cell`, `Pixel Bar 6Cell`, `Pixel Bar 8Cell`, `Pixel Bar 10Cell`, `Pixel Bar 12Cell`, `Pixel Bar 16Cell` | `use/pixels/1/*` or `use/pixels/2/*`, `use/lamp`, or `use/1` |
+- **Moving Profiles** (`profile`, `bad boy`, `mac viper profile`, `MAC_Viper_XIP_Roblox`, `Martin MAC Viper Profile`, `Maverick Silens 2X Profile`, `Maverick Storm 4 Profile`, `Ayrton Cobra`, `Robe MegaPointe`, `rush mh 7`, `sl-600`, `Profile Big asss `):
+  - `dim`: `0..100` (controls light brightness, beam brightness `0.25`, gobo beam `0.025`, mode-aware)
+  - `shutter`: `0..100` (`100` = Open, `0` = Closed)
+  - `color`: RGB / HSV
+  - `wheel`: `'beam'` or `'gobo'`
+  - `iris`: `5..100` (default `100` = widest)
+  - `gobo`: `0..15` (default `0` = Open)
+  - `gobo spin`: `-100..100` (default `0` = stopped)
+  - `zoom`: default `25` (maps light angle `2.2..45`, beam width `4.6..146.4`, gobo width `1.15..36.6`, gobo spread `3.5..54.9`)
+  - `pan`: `-270..270` degrees
+  - `tilt`: `-125..125` degrees
+  - `spin`: `-inf..inf` (default `-90`)
+- **Moving Washes** (`wash`, `mac aura xb`, `rush mh 6`, `Ilumipod_ML_Roblox`):
+  - `dim`, `shutter`, `color`, `zoom` (default `50`, light angle `12..52`, beam width `15..80`), `pan` (`-270..270`), `tilt` (`-115..115`).
+- **PARs** (`par`, `freedom par`, `z100`, `Par Classic`): `dim`, `shutter`, `color`.
+- **Pixel Bars & Blinders** (`blinder`, `blinder 1/2/4/8`, `color force`, `color force 12/48`, `colorsun`, `line`, `line 2/4/8`, `patt`, `shocker 2/4`, `LED Line`, `Pixel Bar 3/4/6/8/10/12/16Cell`): whole-fixture `main` module plus individual `cell` module mapped to `use/pixels/1/*`.
+- **Tilting Pixel Bars** (`tilt pixel`, `GLP_X4_Bar_20_Roblox`, `Beam Bar 8`): `main.tilt` motor plus `cell` module mapped to `use/pixels/2/*`.
+- **Specialized Fixtures:** `atomic`, `jdc1`, `q7`, `magic blade`, `magic panel`, `follow spotlight`, `display`, `laser`, `hoist`, `pyro`, `fireworks`, `drones`, `speakers`, `Astera Helios`, `Beam Spot`.
 
-### 3.4 Automatic Light Batching (`Modules/Reducer.luau`)
+### 3.3 How `Reducer.luau` Keeps Dense Pixel Rigs Smooth
 
-Dense pixel fixtures (e.g., 16-cell bars or matrices) can exceed Roblox's local light budget if every cell drives an individual `SpotLight`. When `ENABLE_REDUCER = true`, `Reducer.luau` tracks dirty lights via `markLightDirty` / `markAllDirty`, batches neighboring lights smoothly, and exposes `getStats`, `isEnabled`, and `setEnabled(bool)` (toggleable live from the console's About panel).
-
----
-
-## 4. Console UI, 16x8 Grid, Themes, Popups & Localization
-
-### 4.1 Workspace Grid & Navigation (`Canvas.luau`, `Shell.luau`, `Window.luau`)
-
-- The console arranges modular windows on a **16x8 tile grid** per **Page**, grouped inside **Tabs** (`showfile.tabs`, `showfile.tabsOrder`).
-- **Pre-boot state:** Plain black panel showing bold `BLUR`.
-- **Boot animation:** Rotating circular loader expands cleanly into a rounded rectangular welcome card with the player's **headshot** and welcome text. Clicking anywhere reveals the main navigation bar and active page.
-- **Display scaling & docking:** Supports both in-world 3D `SurfaceGui` desk operation and docked 2D `ScreenGui` mode (`START_DOCKED`).
-- **Truncation:** Long tab/page/window names truncate cleanly with ellipsis and reveal full names on hover.
-
-### 4.2 Complete Catalog of Console Window Types (`Window.luau`)
-
-| Category | Window Kind IDs | What They Hold / Control |
-| :--- | :--- | :--- |
-| **Selection & Fixtures** | `group`, `blurtricks` / `matricks`, `fixtureSheet`, `follow` | Saved fixture groups, selection slicing/order/phase tricks, live priority sheet, player/target follow |
-| **Programmer Attributes** | `intensity`, `color`, `spectrum`, `position`, `iris`, `gobo`, `texture` | Dimmer presets, RGB/HSV presets, color wheel, Pan/Tilt snapshots, Iris/Zoom, Gobo slots/spin, Beam textures |
-| **Effects & Timing** | `effect`, `step`, `fader`, `playback`, `bpm`, `clock`, `timecode`, `macros`, `commands` | Multi-layer FX pools, ADSR step pools, assignable faders, cue stacks/playbacks, Speedmasters, clock, timeline, macros, command bar |
-| **Lasers** | `laserPreset`, `laserLC`, `laserFrames`, `quickLaser` | 150 built-in presets, live control, 12-beam frame editor, rapid laser triggers |
-| **Visuals & Node Graph** | `gif`, `pixelFrames`, `cascade3d`, `DisplayGroup`, `GifSource`, `ShapeDecal`, `Composite`, `Transform`, `Level` | GIF/texture player, frame-by-frame LED pixel animations, 3D spatial ripple cascades, display projection groups & visual nodes |
-| **Audio** | `songs`, `audio`, `filter`, `AudioAnalyze`, `AudioTrigger` | Song library, song player, EQ/zone mixer, live loudness/FFT filter & trigger nodes |
-| **Hardware & Crowd** | `hoist`, `pyro`, `firework`, `drones`, `cams`, `crowd` | Hoist controls, pyro pads, firework/OmegaFX launcher, drone lifecycle strip, broadcast cam switcher, crowd glowstick controller |
-
-### 4.3 Theme (`Core/Theme.luau`) & Popups (`Modules/Modals.luau`)
-
-- **Palette:** Monochrome dark UI (`Void` `0,0,0`, `Surface` `28,28,30`, `Tile` `44,44,46`, `TileHover` `58,58,60`, `TileActive` `72,72,74`, `Stroke` `72,72,76`, `StrokeBright` `242,242,247`, status accents: `Amber` `255,159,10`, `Red` `255,69,58`, `Green` `48,209,88`, `Yellow` `255,214,10`).
-- **Fonts:** `BuilderSans` (Regular, Medium, SemiBold, Bold, Italic, BoldItalic) and `RobotoMono` (Medium, Bold).
-- **Corner Radii:** `sm=10`, `md=14`, `lg=18`, `xl=24`, `pill=999`.
-- **Outside-Click Dismissal:** `Modals.luau` mounts `outsideCloseCatcher` with a `0.08s` same-frame guard so the click that opens a popup never immediately closes it. Both left-click and right-click outside dismiss transient popups cleanly.
-
-### 4.4 Localization (11 Languages, `Modules/Locale.luau`)
-
-Each player can switch UI language live on their own client without affecting other operators:
-
-| Code | Language | Code | Language |
-| :--- | :--- | :--- | :--- |
-| `en` | English | `pt` | Português |
-| `es` | Español | `de` | Deutsch |
-| `ru` | Русский | `tr` | Türkçe |
-| `hi` | हिन्दी | `id` | Bahasa Indonesia |
-| `ro` | Română | `nl` | Nederlands |
-| `zh` | 中文 | | |
+Roblox limits how many real-time `SpotLight` shadows/lights render smoothly at once. When you place dozens of 16-cell LED bars or matrices, `Reducer.luau` (enabled by `ENABLE_REDUCER = true`) batches dirty pixel lights together automatically (`markLightDirty` / `markAllDirty`) instead of hammering the GPU every frame. You can check stats with `reducer.getStats()` or toggle it off live in the **About** window while diagnosing an individual pixel light.
 
 ---
 
-## 5. Programmer, Selections, `Blurtricks`, Encoders & Priority Arbitration
+## 4. Console Boot, 16x8 Grid, Windows, Themes, Popups & 11 Languages
 
-### 5.1 Selections & `Blurtricks` (`Fixtures.luau`)
+### 4.1 Console Layout & Navigation (`Canvas.luau`, `Shell.luau`, `Window.luau`)
 
-Selections live in `shared.selections` as tables referencing `{ fixture = <typeName>, module = <moduleName>, all = true }` or specific unit indices/IDs (stamped by `stampFixtureIdsOnSelections`).
+- The workspace is divided into **Tabs** (top dropdown pill) -> **Pages** -> **16 columns by 8 rows** of tile slots.
+- Click **`+`** in an empty grid area to place any window type and drag its size on the 16x8 grid.
+- **Top bar:** Shows `Blur V1`, centered Tab/Page switcher, user headshot badge (no placeholder letter), quick tool buttons, and docked/3D toggle.
+- **Side rail:** Quick-access icons for Select Fixtures, Clear Selections, Encoders, Blackout, Clock, Keybinds, Whitelist, Show File, Gradient/Themes, Addons, Language, and About (`?`).
+- **Truncation:** Whenever a Tab, Page, Window, or Slot name is longer than its button width, Blur truncates it cleanly with `...` and displays the full name on hover.
 
-`engine.applyMatricksToUnits(unitsList, matricks)` transforms selection ordering before effects, sweeps, or presets apply:
-- `order`: `'normal'`, `'reverse'`, or `'shuffle'` (seeded deterministically with `Random.new(shuffleSeed or 1042)`).
-- Grouping controls for `Odd` / `Even`, `Blocks`, `Wings`, and spatial phase spread (`X`, `Y`, `Z`, `Radial`).
+### 4.2 Every Window Type in `Window.luau`
 
-### 5.2 Encoders (`Modules/Encoders.luau`)
+| Window Kind | Pool / View Purpose |
+| :--- | :--- |
+| `group` | Saved fixture selection tiles (click to load selection, edit/merge via Group Editor) |
+| `intensity` | Saved dimmer level presets (`0..100%`) |
+| `color` | Saved RGB/HSV color presets |
+| `spectrum` | Interactive color wheel / spectrum picker |
+| `position` | Saved Pan/Tilt snapshot presets |
+| `iris` | Saved Iris / Zoom presets |
+| `gobo` | Built-in geometric gobos, custom Decal Asset ID gobos, and freehand drawn gobos |
+| `texture` | Beam texture presets and custom uploaded beam textures |
+| `blurtricks` / `matricks` | Selection order, interleave (`Odd`/`Even`), `Blocks`, `Wings`, shuffle seed, and spatial phase |
+| `fixtureSheet` | Live readout table showing every selected fixture's winning value & priority badge (`PK`/`BLK`/`HLT`/`FLW`/`SUP`/`STM`/`FX`/`STP`/`PB`/`PRG`/`BASE`) |
+| `follow` | Target/player follow override controls |
+| `effect` | Multi-layer FX pool (math waves, pixel frame animations, 3D cascades, laser presets/frames) |
+| `step` | Timed ADSR Step sequences with optional `MIB` |
+| `fader` | Assignable vertical faders (Grand Master, Group Master, Type Master, Speedmaster, Playback, Temp, Audio) |
+| `playback` | Stored cue/look tiles with priority tiers, fade times, and Flash (`FL`) buttons |
+| `bpm` | Master BPM / Tap Tempo / Speedmaster controls |
+| `clock` | Clock & time-of-day / timer controls |
+| `timecode` | Multi-track timestamped timeline editor & Live Show Recorder |
+| `macros` | Sequential 12-action macro tiles |
+| `commands` | Quick command runner (`;blackout`, `;bpm 128`, `;cam ...`, `;announce ...`) |
+| `laserPreset` | Browse & trigger all 150 built-in laser presets |
+| `laserLC` | Live laser control modifiers (hue shift, width, spread, shutter, color mode) |
+| `laserFrames` | 12-beam frame-by-frame laser sequence editor |
+| `quickLaser` | Rapid 15-shape procedural laser generator (`circle`, `star5`, `liquidSky`, etc.) |
+| `gif` | Spritesheet GIF & image texture player for displays |
+| `pixelFrames` | Grid-based frame-by-frame pixel animator with Group Repeat |
+| `cascade3d` | 3D world-space expanding ripple wave editor |
+| `DisplayGroup` / `GifSource` / `ShapeDecal` / `Composite` / `Transform` / `Level` | Visual layer / projection controls |
+| `songs` / `audio` / `filter` / `AudioAnalyze` / `AudioTrigger` | Song library, player, EQ mixer, speaker roles, and audio-reactive triggers |
+| `hoist` | Chain hoist Raise / Lower / Stop / Home controls |
+| `pyro` | Stage pyro triggers (Toggle, Hold, Pulse, Random) |
+| `firework` | Custom 2D/3D drawable fireworks + 14 presets + 9 OmegaFX sequences |
+| `drones` | Swarm Launch Grid / Morph / Return Home / Emergency Cut / Pyro Toggle |
+| `cams` | Broadcast camera cue switcher & Watch mode |
+| `crowd` | Audience glowstick `Tool` pattern, color, sweep, and ON/OFF controls |
 
-Encoders mutate attributes on the current `shared.selections` using `engine.setAttrOnSelections(sels, attr, value, mode, sync)`.
-- Common attributes: `dim` (`0..100`), `shutter` (`0..100`, where `100` = Open), `color` (RGB/HSV), `pan`, `tilt`, `spin`, `zoom`, `iris`, `gobo`, `gobo spin`, `wheel` (`beam` or `gobo`).
-- **Fine mode** scales drag sensitivity (e.g., `0.2`) for smooth aiming.
-- **`Def`** resets an attribute to `engine.getDefaultAttrValue(attr)`.
-- **`Locate`** (`engine.locateSelections`) brings selected fixtures to bright white open shutter upright for quick testing.
-- **`Oops` / Undo:** `shared.pushUndo`, `shared.undo()`, and `shared.undoToCommand()` track reversible programmer actions.
-- **Blind Mode:** `engine.setBlindMode(bool)` lets you prepare edits in the programmer without changing live output until released or stored.
-- **Park / Stomp / Freeze:**
-  - `parkSelections` locks selected attributes at their exact value above everything else (even Blackout!).
-  - `stompSelections` overrides active Effects on selected attributes without killing the effect for other fixtures.
-  - `Freeze` pins active programmer overrides above Effects and Playbacks.
+### 4.3 Outside-Click Popup Dismissal (`Modals.luau`)
 
-### 5.3 Exact 12-Tier Priority Arbitration (`Fixtures.luau:getEffectiveValueWithSource`)
+Transient menus, pickers, and popups mount a transparent `outsideCloseCatcher` button behind the popup with a **`0.08` second** same-frame guard:
+- Left-clicking or right-clicking anywhere outside closes the popup cleanly.
+- The click that *opened* the popup cannot accidentally dismiss it because of the `0.08s` check.
+- Unsaved destructive confirmations and full canvas editors stay protected so you do not lose work by misclicking.
 
-Whenever any fixture refreshes or the Live Fixture Sheet inspects a channel, Blur evaluates sources strictly in this top-to-bottom order (first match wins):
+### 4.4 Per-Player Localization (`Locale.luau`)
 
-| Priority | Badge | Source Label | Winning Condition |
+Open the **Language** icon in the console to switch **your own client** live between all **11** languages (other operators on the server stay on their own chosen language):
+`en` (English), `es` (Español), `ru` (Русский), `hi` (हिन्दी), `ro` (Română), `zh` (中文), `pt` (Português), `de` (Deutsch), `tr` (Türkçe), `id` (Bahasa Indonesia), `nl` (Nederlands).
+
+---
+
+## 5. Selecting Fixtures, Creating & Editing Groups & `Blurtricks`
+
+### 5.1 Step-by-Step: Selecting Fixtures (`openFixtureSelectionWizard`)
+
+1. Click the **Select Fixtures** icon in the side rail (or open a **Group** picker).
+2. Choose a fixture type (for example `profile`, `wash`, `par`, `pixel bar`, `laser`, `display`, or `speakers`).
+3. Choose the module (`main` for whole fixtures, or `cell` for individual LED pixels inside bars/matrices!).
+4. Pick individual numbered units (`1`, `2`, `5`, ...) or toggle **All**.
+5. Click **Accept**. Your active selection is stored in `shared.selections` and highlighted in the stage viewport.
+   - To start fresh anytime, click **Clear Selections**.
+
+### 5.2 Step-by-Step: How Groups Are Created, Edited & Used (`openGroupEditor`)
+
+A **Group** is a reusable snapshot of `shared.selections` stored inside a `group` window slot.
+
+1. First select the exact fixtures you want in the group (you can mix types, for example PARs + blinders together, or just `speakers`!).
+2. Click an empty **`+`** tile inside a **`group`** window (or right-click an existing group tile to edit it).
+3. The Group Editor modal (`editing the '<name>' group` or `new group`, `helpKey = 'groups'`) opens showing **every entry currently in `shared.selections`**, each with an inclusion toggle defaulting to **ON** (`included[i] = true`).
+4. Uncheck any fixture entries you want to leave out of this group.
+5. **Special Speaker Bonus:** If any selected item is `speakers` / `speaker`, the modal displays a **Speaker Role** selector (`full`, `sub`, `top`) that saves `slot.speakerRole` and configures the EQ filter automatically (Section 13).
+6. Click **Accept**, type the group name (for example `Front Truss Profiles` or `All PARs`), and confirm.
+7. **Using the Group later:**
+   - Single-click the Group tile to load all its fixtures into `shared.selections`.
+   - Bind Effects, Steps, Faders (Group Masters), Recipes, or Timecode clips directly to that Group tile so every member moves together.
+
+### 5.3 How `Blurtricks` (`openMatricksEditor`) Transforms Selection Order
+
+`Blurtricks` does not change your saved fixtures; it transforms **how your current selection is sliced and ordered** when you apply a preset, sweep, or effect (`engine.applyMatricksToUnits`):
+
+| Control | What It Does | Example on 8 Fixtures `[1,2,3,4,5,6,7,8]` |
+| :--- | :--- | :--- |
+| `selection order` | `'normal'`, `'reverse'`, or `'shuffle'` (deterministic `Random.new(shuffleSeed or 1042)`) | `reverse` -> `[8,7,6,5,4,3,2,1]` |
+| `interleave mask` | Picks alternating fixtures (e.g., `Odd` or `Even`) | `Odd` -> `[1,3,5,7]` |
+| `blocks` | Groups adjacent fixtures so each block shares the same phase/value | `blocks = 2` -> `(1,2), (3,4), (5,6), (7,8)` |
+| `wings` | Mirrors phase/values symmetrically from the center or edges (positive or negative mirror count, e.g., `2`, `-2`) | `wings = 2` -> `(1,8), (2,7), (3,6), (4,5)` |
+| `spatial phase axis` | Distributes phase by **patch index** or real **3D stage position** (`X`, `Y`, `Z`, `Radial`) | Uses actual `getUnitPosition(u)` in studs |
+| `fade sweep to` / `delay sweep to` | Ramps fade or delay timing smoothly across the transformed order | Creates instant cascading wipes |
+
+---
+
+## 6. Encoders, Attributes, Locate, Blind, Park, Stomp, Freeze & Undo (`Oops`)
+
+### 6.1 Using the Encoders (`Encoders.luau`)
+
+Open the **Encoders** drawer to tweak live attributes on everything currently selected in `shared.selections`:
+
+- **Intensity / Shutter:** `dim` (`0..100%`), `shutter` (`0..100`, **`100` = Open**, `0` = Closed).
+- **Color:** Hue / Saturation / Value or RGB sliders (plus Spectrum wheel).
+- **Position:** `pan` (`-270..270`), `tilt` (`-125..125` on profiles, `-115..115` on washes), optional `Inv Pan` inversion.
+- **Optics:** `zoom` (beam angle/spread), `iris` (`5..100%`), `wheel` (`beam` vs `gobo`), `gobo` (`0..15`), `gobo spin` (`-100..100`).
+- **Fine mode:** Scales encoder drag sensitivity (e.g., `0.2`) for precision aiming.
+- **`Def`:** Resets the touched attribute back to `engine.getDefaultAttrValue(attr)`.
+- **`Locate`:** Instantly snaps selected fixtures to white, `dim = 100`, `shutter = 100`, upright position so you can verify they respond.
+
+### 6.2 Live Console Override Modes
+
+- **Blind (`setBlindMode`):** Lets you dial new colors, positions, and levels in the programmer *without* changing what the audience sees on stage until you store/release.
+- **Freeze (`shared.freezeMode`):** Elevates your active programmer overrides *above* running Effects and Playbacks so you can grab a fixture live mid-song and hold it steady.
+- **Park (`parkSelections` / `unparkSelections`):** Locks selected attributes at their exact current value above **everything** (even Blackout!). Always unpark fixtures after testing (`unparkSelections` or `clearAllOverrides`).
+- **Stomp (`stompSelections` / `clearStomp`):** Stops an active Effect on *just* the selected fixtures/attributes without turning off the Effect for the rest of the rig.
+- **Undo (`Oops`):** `shared.pushUndo`, `shared.undo()`, and `shared.undoToCommand()` reverse recent programmer changes cleanly.
+
+---
+
+## 7. The Exact 12-Tier Priority System (Why a Fixture Shows What It Shows)
+
+Every time Blur evaluates what value a fixture should display for any attribute (`dim`, `pan`, `tilt`, `color`, `zoom`, `iris`, `gobo`, etc.), `Fixtures.luau:getEffectiveValueWithSource(unit, attrName)` runs this exact top-to-bottom check. The **first** rule that matches **wins** and stamps its badge in the Live Fixture Sheet:
+
+| Tier | Badge | Source Label | Exact Condition in `Fixtures.luau` |
 | :---: | :---: | :--- | :--- |
-| 1 | `PK` | `Parked` | `unit.parked[attr] ~= nil` (overrides everything including Blackout) |
-| 2 | `BLK` | `Blackout` | `shared.blackout == true` and `attr == 'dim'` (forces `0`) |
-| 3 | `HLT` | `Highlight` | `unit.highlightOn == true` and `attr == 'dim'` or `'shutter'` (forces `100`) |
+| 1 | `PK` | `Parked` | `unit.parked[attr] ~= nil` (beats Blackout and everything else) |
+| 2 | `BLK` | `Blackout` | `shared.blackout == true` and `attr == 'dim'` -> outputs `0` |
+| 3 | `HLT` | `Highlight` | `unit.highlightOn == true` and `attr == 'dim'` or `'shutter'` -> outputs `100` |
 | 4 | `FLW` | `Follow` | `unit.followOverride[attr] ~= nil` |
-| 5 | `SUP` | `Super PB` | `pbTier == 4` and `unit.pbVal[attr] ~= nil` |
+| 5 | `SUP` | `Super PB` | `pbTier == 4` and `unit.pbVal[attr] ~= nil` (Super Playback beats Freeze, Stomp, and FX!) |
 | 6 | `PRG` | `Freeze` / `Blind+Freeze` | `unit.progOverride[attr] == true` and `shared.freezeMode == true` |
 | 7 | `STM` | `Stomped` | `unit.stompAttr[attr] == true` (beats running Effects!) |
 | 8 | `FX` | `Effect` | `unit.fxAbs[attr] ~= nil` or `math.abs(unit.fxRel[attr]) > 0.001` |
-| 9 | `PB` | `High PB` | `pbTier == 3` and `unit.pbVal[attr] ~= nil` |
+| 9 | `PB` | `High PB` | `pbTier == 3` and `unit.pbVal[attr] ~= nil` (High Playback beats Steps!) |
 | 10 | `STP` | `Step` | `unit.stepVal[attr] ~= nil` |
 | 11 | `PB` | `Playback` | `pbTier > 0` and `unit.pbVal[attr] ~= nil` and `not hasProg` |
 | 12 | `PRG` | `Programmer` / `Blind` | `unit.progOverride[attr] == true` |
-| 13 | `BASE` | `Base` | Fallback stored base attribute value |
+| 13 | `BASE` | `Base` | Underlying stored base attribute value |
 
-> **Why this matters during a live show:** If a moving head won't respond to your Effect, open the Live Fixture Sheet and read its badge. If it shows `PK`, it is Parked. If it shows `STM`, it was Stomped. If it shows `BLK`, Blackout is on. If it shows `SUP`, a Super Playback owns it.
-
----
-
-## 6. Faders, Masters, Speedmasters, Playbacks & Cue Stacks
-
-### 6.1 How Faders Work (`State.luau`, `Window.luau`, `Keybinds.luau`)
-
-Each fader slot inside a `fader` window stores its normalized position (`0..1` mapped to `0..100` readout) in `shared.faderValues[faderKey]` and broadcasts changes through `shared.sendAction`.
-
-Faders can bind to:
-- **Grand Master / Group Masters / Type Masters** (`shared.masterCache`, `shared.groupMasters`, `shared.typeMasters`, queried via `getMasterScalar`).
-- **Effect Size / Speed / Progress** (including `3D Cascading` progress fader!).
-- **Playback Level** (controls fade/dim intensity of a stored look or cue stack).
-- **Temp Fader** (`faderMode == 'temp'`: fades in while held/raised and releases cleanly back to underlying state when brought to 0).
-- **Speedmasters** (`shared.speedStates`, `getSpeedmasterState`, `getSpeedmasterEffectiveBpm`, `tapSpeedmaster`, `setSpeedmasterControl` for Tap Tempo, `x2`, `/2`, Pause/Resume).
-- **Audio / Zone Gains** (via `AudioEngine.setZoneGain` and mixer faders).
-- **Crowd Glowstick Width / Brightness** and **Laser Master / Size / Speed**.
-
-Every fader can also be bound to keyboard keys via `Keybinds.openFaderBindModal`.
-
-### 6.2 Playbacks & Cue Stacks (`Fixtures.luau`)
-
-- `engine.captureLiveLook()` snapshots the active look (or programmer values).
-- `engine.releaseCapturedLookFromProgrammer()` clears programmer overrides after storing so the newly saved Playback immediately owns the stage cleanly.
-- `engine.triggerPlaybackFade()` smoothly fades Playback intensity/attributes over the configured fade time.
-- **Cue Stacks:** `cueStackStoreCue`, `cueStackLoad`, and `cueStackGo` manage multi-cue sequences with triggers (Go, Time, Sound with cooldown tracked in `shared.cueSoundLastAt`), fade/delay timings, and Flash (`FL`) buttons (press = full instant override, release = restores previous level).
-- **Recipes:** `engine.evaluateRecipesToLook()` computes reusable preset-based looks dynamically across groups so updating a color/position preset updates every referencing cue.
+*(Note: `PK` through `BASE` is 13 return branches across 12 override tiers + base fallback.)*
 
 ---
 
-## 7. Effects, 3D Cascading, Pixel Frames & Steps (ADSR + MIB)
+## 8. Faders, Masters, Speedmasters, Playbacks, Cue Stacks & Recipes
 
-### 7.1 Multi-Layer Waveform Effects (`Modules/Effects.luau`)
+### 8.1 Fader Modes (`Editors.openFaderEditor`)
 
-`Effects.luau` runs on `RenderStepped` and dispatches 4 distinct effect `kind`s:
+Click `+` inside a **`fader`** window to assign a fader slot to any of these targets:
 
-1. **Standard Waveform Effects (`layers`):**
-   - Built-in waveform icons (`Core/Theme.luau` `Icons.forms`): `flat+`, `flat-`, `bump`, `cosine`, `phase 1`, `phase 2`, `phase 3`, `pwm`, `ramp-`, `ramp+`, `ramp`, `sine`, `swing` (plus custom bezier curves & `random` = 16 wave shapes total).
-   - Multi-layer stacking per attribute (`dim`, `pan`, `tilt`, `color`, `zoom`, `iris`, `gobo`, etc.).
-   - Spatial phase spread across `X`, `Y`, `Z`, or `Radial` fixture coordinates.
-   - Sync modes: free Hz, BPM, Speedmaster, or live **Audio bands** (`sub`, `mid`, `peak`, `master`).
-2. **Pixel Frame-by-Frame (`kind = 'pixelFrames'`, `PixelFrameEditor.luau`):**
-   - Grid-based frame animation editor targeting LED bars/matrices with per-frame colors, FPS, loop toggle, and **Group Repeat** to mirror patterns across multiple bars.
-3. **Laser Effects (`kind = 'laserPreset' | 'laserFrames' | 'quickLaser'`):**
-   - Plays decoded 15-slot preset chunks or custom 12-beam frame sequences.
-   - Automatically handles `solo` arbitration so non-toggle laser slots cleanly take over overlapping laser beams via `resolveLaserBeamUnits`.
-4. **3D Cascading (`kind = 'cascade3d'`, `Cascade3DEngine.luau`, `Cascade3DEditor.luau`):**
-   - Places 3D emitter volumes in stage space (`getEmitterCFrame`, `shapeDistance`).
-   - Evaluates a continuous color/intensity ramp (`sampleRamp`, `evalAtPoint`) based on every fixture's real 3D world distance from the expanding wave/shell, supporting both live auto-sweep and manual `Progress` fader scrubbing.
+- **Grand Master:** Scales global fixture intensity across the entire stage.
+- **Group Master:** Scales intensity (or chosen target attribute) of one saved **Group**.
+- **Auto-Type Master:** Automatically controls all fixtures sharing a specific model & module (e.g., all `profile/main` or all `par/main`).
+- **Speedmaster:** Controls the tempo multiplier of any Effect, Step, or chase linked to it. Supports **Tap Tempo**, **`x2`**, **`/2`**, **`1x`**, and **Pause/Resume** (`shared.getSpeedmasterEffectiveBpm`, `tapSpeedmaster`, `setSpeedmasterControl`).
+- **Playback Fader:** Controls output level/crossfade of a stored Playback look or Cue Stack.
+- **Temp Fader (`faderMode == 'temp'`):** Smoothly fades the stored attributes in as you raise the fader and releases them completely back to whatever was underneath when you pull the fader back to `0`.
+- **Audio / Zone Gain:** Controls live audio playback/zone volume.
 
-### 7.2 Timed ADSR Steps & Move In Black (`Modules/Steps.luau`)
+Every fader also has a visible numeric readout and can be bound to keyboard keys using `Keybinds.openFaderBindModal`.
 
-Each Step entry runs an exact **ADSR envelope**:
+### 8.2 Storing Playbacks (`openPlaybackStoreModal`)
+
+1. Build your look in the programmer (select fixtures, set dim, color, pan/tilt, zoom, iris, gobo).
+2. Click `+` on a **`playback`** tile to open the Store Modal.
+3. Choose:
+   - **Store Mode & Attribute Filter Mask** (store all attributes, or only color / only position / only intensity!).
+   - **Playback Priority Tier:** `low` (`1`), `normal` (`2`), `high` (`3`, beats Steps), or `super` (`4`, beats Freeze & Effects!).
+   - **Fade In (`inTime`)** and **Fade Out (`offTime`)** from `0.0` to `10.0` seconds.
+4. Confirm! Blur calls `captureLiveLook()` and `releaseCapturedLookFromProgrammer()` so the Playback immediately owns the stage cleanly without getting stuck behind programmer overrides.
+5. **Flash (`FL`) button:** Holding `FL` snaps the Playback on instantly; releasing restores its previous state.
+
+### 8.3 Cue Stacks (`openCueStackModal`)
+
+Turn any Playback into a multi-cue theatrical/concert list:
+- **Navigation:** `Go+`, `Go-`, `Load`, `Goto`.
+- **Tracking vs Cue Only:** Choose whether unchanged attributes carry forward from the previous cue (`Tracking`) or stay isolated (`Cue Only`).
+- **Cue Trigger Modes:** Manual (`Go`), `Follow`, `Time` (wait seconds), or `Sound` (fires on live audio band trigger, protected by `cueSoundLastAt` cooldown).
+- **Per-Cue CMD / Macro:** Fire any command or macro automatically when a cue triggers (example: `Macro:ChorusPyro` or `Speed:MoveSpd pause` or `Speed:MoveSpd x2`).
+
+### 8.4 Dynamic Recipes (`openRecipeEditor`)
+
+A **Recipe** links a **Group** + **Presets** (e.g., Color Preset + Position Preset) + **Blurtricks** without baking static numbers. Whenever you update the referenced Color Preset from blue to gold, **every Recipe Playback referencing it updates automatically!**
+
+---
+
+## 9. Creating Effects (Waveforms, Pixel Frames, 3D Cascading & Lasers)
+
+Opening **`+`** inside an **`effect`** window gives you **4 distinct creation engines**, all driven by `Modules/Effects.luau` on `RenderStepped`:
+
+### 9.1 Standard Multi-Layer Waveform Effects (`openEffectEditor`)
+
+Every standard effect contains one or more **layers** (`effectData.layers`). Each layer controls **one attribute** on **one group** with its own complete modulation settings:
+
+| Layer Control | What It Does |
+| :--- | :--- |
+| `group` / `groups` | Target saved Group tile(s) (or current selection) |
+| `attribute` | Which attribute moves (`dim`, `pan`, `tilt`, `color`, `zoom`, `iris`, `gobo`, etc.) |
+| `form` | Wave shape: `sine`, `cosine`, `ramp`, `ramp+`, `ramp-`, `square`, `pwm`, `triangle`, `bump`, `swing`, `flat+`, `flat-`, `phase 1`, `phase 2`, `phase 3`, `random`, or **`customGraph`** (hand-drawn Catmull-Rom bezier curve!) |
+| `rangeFrom` -> `rangeTo` | Minimum and maximum attribute values the wave swings between (e.g., `dim 0 -> 100`, or `pan -35 -> +35`) |
+| `bpm` / `bpmCustom` | Sync to Master BPM, a **Speedmaster**, custom numeric BPM, or **Audio band** (`sub`, `mid`, `peak`, `master`) |
+| `direction` / `bounce` | Plays forward, reverse, or bounces back and forth |
+| `phaseAxis` | Distributes phase by patch order or real 3D stage coordinates (`X`, `Y`, `Z`, `Radial`) |
+| `phaseFrom` -> `phaseTo` | Spread angle across the group (e.g., `0 -> 360` makes a full smooth wave ring) |
+| `blocks` / `wings` | Groups adjacent fixtures or mirrors symmetrically (same math as `Blurtricks`!) |
+| `width` | Duty cycle / pulse width (narrow width = sharp chase dot; wide width = soft rolling wave) |
+| `scale` | Master multiplier over the layer amplitude |
+| `fade` | Smooth entry/exit fade time (`0.0..10.0s`) |
+| `singleShot` | Plays one cycle and stops automatically |
+| `revert` | Returns fixtures to their underlying value when stopped |
+
+**How to stack layers:** Add Layer 1 on `pan` (`sine`, `-40..+40`, `phase 0..360`) + Layer 2 on `tilt` (`cosine`, `-20..+20`, `phase 0..360`) + Layer 3 on `dim` (`bump`, `10..100`, `width 0.3`). The heads immediately draw a smooth 3D circle sweep with a chasing bright dot!
+
+### 9.2 Pixel Frame-by-Frame Effects (`PixelFrameEditor.luau`)
+
+For LED pixel bars, blinders, and matrices (`kind = 'pixelFrames'`):
+1. Select your pixel bar/matrix group and open **Pixel Frame Editor**.
+2. Paint cell colors frame-by-frame across the timeline grid.
+3. Configure **FPS**, **Loop**, and **Group Repeat** (repeats your pattern cleanly across multiple bars in a group).
+4. Save into an Effect pool slot to trigger like any normal effect or drop onto a Timecode track!
+
+### 9.3 3D Cascading Effects (`Cascade3DEngine.luau` + `Cascade3DEditor.luau`)
+
+For jaw-dropping stadium ripples across **real 3D world space** (`kind = 'cascade3d'`):
+1. `createDefaultDraft` automatically computes the geometric center `(cx, cy, cz)` of your lighting rig.
+2. Pick an emitter **3D shape**: `sphere`, `box`, `cylinder`, `plane`, or `gradient`.
+3. Choose `targetMode` (`'pixel'` or whole fixture) and `colorMode` (`'gradient'` or open block).
+4. Every frame, `Cascade3DEngine` computes each fixture's real 3D distance (`shapeDistance`) from the emitter shell, samples the color/intensity ramp (`sampleRamp`), and writes the live output (`evalAtPoint`).
+5. Scrub manually with a **Progress fader** or let it sweep automatically across the whole arena!
+
+### 9.4 Laser Effects (`openLaserPresetPicker`, `openLaserFrameEditor`, `openQuickLaserEditor`)
+
+1. **Built-in Library (150 presets):** Pick from 12 categories (`wave`, `chase`, `pattern`, `color`, `advanced`, `geometric`, `rhythm`, `theatrical`, `ambient`, `motion`, `transition`, `celebration`), listed in full in Section 21.
+2. **12-Beam Frame Editor (`laserFrames`):** Edit frame-by-frame beam visibility, transparency, emission, width, hex color, pan, and tilt (with smooth interpolation from any 15-slot built-in preset!).
+3. **QuickLaser (`quickLaser`):** Instant generator with **15 built-in shapes**: `circle`, `coneTunnel`, `doubleFan`, `fanWave`, `flatFan`, `hexagon`, `horizonSweep`, `liquidSky`, `pentagon`, `sineRibbon`, `spiral`, `square`, `star5`, `star6`, `triangle`, plus live modifier FX and solo/flash cue mode.
+4. **Live Laser Control (`laserLC`):** Real-time hue shift, brightness, width, spread, shutter, and color mode overrides applied on top of running laser presets.
+
+---
+
+## 10. Steps (ADSR Envelopes & Move In Black)
+
+`Modules/Steps.luau` runs timed one-shot or chained cue steps using a classic synthesizer **ADSR envelope**:
 
 ```text
-wait -> attack (ramp up) -> dwell (hold) -> decay (ramp down) -> revert (optional release)
+Value
+100% |          +---------+
+     |         /           \
+     |        /   Dwell     \
+     |       /               \
+  0% +------+                 +------> Time
+      Wait   Attack         Decay  (Revert?)
 ```
 
-- **Key functions:** `getCumulativeTimes(entries)`, `trigger(key, stepData, sync)`, `stop(key)`, `stopAll()`, `isRunning(key)`, `update(dt)`.
-- **Ownership safety:** Multiple overlapping Steps track touched `(unit, attr)` channels in `run.touched`; stopping one Step only clears a channel if no other active Step still owns it.
-- **Move In Black (`mibEnabled = true`):** Pre-moves moving heads' Pan/Tilt/Optics to the upcoming cue's position while their dimmer is at `0%` so fixtures never sweep wildly across the stage while turning on.
+1. Click `+` inside a **`step`** window (`openStepEditor`).
+2. Add one or more entries, each with target group/selections, attribute values, **`wait`** (delay before start), **`attack`** (ramp-up seconds), **`dwell`** (hold seconds), **`decay`** (ramp-down seconds), and **`revert`** (release channel afterward vs. hold).
+3. **Move In Black (`mibEnabled = true`):** When a future entry needs moving heads dimmed at `0%`, `Steps` pre-positions their Pan/Tilt/Optics in the dark so they open cleanly on target instead of visibly sweeping into place!
+4. **Overlap Safety:** Each running Step tracks every touched `(unit, attr)` pair in `run.touched`. Stopping Step A never accidentally zeroes a fixture still being driven by Step B.
 
 ---
 
-## 8. Timecode Timeline & Live Show Recorder
+## 11. Timecode Timeline & Live Show Recorder
 
-`Modules/Timecode.luau` (478 lines) powers multi-track timeline shows locked to exact timestamps:
+`Modules/Timecode.luau` plays synchronized multi-track shows locked to exact song timestamps:
 
-- **API:** `start`, `pause`, `stop`, `toggle`, `seek`, `updateTimelineData`, `getState`, `isPlaying`, `stopAll`, `step`.
-- **Clip Slot Resolution:** Looks up clips reliably via `clip.slotPath`, fallback `clip.slotLoc` (`tab`, `page`, `winId`, `sk`), or regex match on `winId.sk`.
-- **Runtime Keys:** Each playing clip gets a unique key ``__tc:{tlKey}:{trackId}:{clipId}`` so overlapping clips on different tracks never collide.
-- **Clean Deactivation:** When a clip ends or Stop is clicked:
-  - `effect` clips call `effectEngine.stop(rKey, false)`.
-  - `step` clips call `stepEngine.stop(rKey, false)`.
-  - `intensity` clips reset `dim` to `0`.
-  - `iris` clips reset `iris` to `100`.
-  - `gobo` clips reset `gobo`, `wheel`, and `gobo spin` to `0`.
-  - `attr` clips release/reset the stored attribute.
-- **UI Note:** Clicking a palette item adds it directly to the timeline lane cleanly (use click-to-add when building timelines).
-
----
-
-## 9. Lasers, Gobos & Beam Textures
-
-### 9.1 Laser Preset Engine (`Core/LaserPresetCatalog.luau`)
-
-- **150 built-in presets** stored across `Core/LaserPresets/Chunk_1.luau`..`Chunk_4.luau` with metadata in `meta.luau`.
-- **12 categories:** `wave` (20), `advanced` (15), `pattern` (15), `celebration` (12), `color` (12), `geometric` (12), `motion` (12), `transition` (12), `ambient` (12), `rhythm` (10), `theatrical` (10), `chase` (8).
-- **Compact Frame Encoding:** Each preset stores `fps` (`1..60`), `loop`, `fc` (full color), `fw` (full width), semicolon-separated frame lines `f`, and pipe-separated position lines `p`. Each beam token supports:
-  - `0` (off), `1` (full on), `n<0..1>` (normalized intensity)
-  - Colon tokens: `t<trans>`, `e<emission>`, `w<width 0.01..20>`, `c<rrggbb>`, `p<pan 0..255>`, `l<tilt 0..255>`.
-- **Automatic Resampling:** Presets encode **15 source slots**. `sampleFrameSlot` linearly interpolates visibility, emission, width, color, pan, and tilt cleanly to any fixture beam count (including the **12-beam** Frame Editor output from `toFrameEditorData`).
-
-### 9.2 Laser Rendering (`Fixtures.luau`)
-
-- Uses pooled Roblox `Beam` instances with `FaceCamera` support and **`rays`**, **`sheet`**, and **`hybrid`** modes.
-- **Beam Textures:** `Core/AddonCatalog.luau` ships **172** `rbxassetid://` texture references across `laserTextures` and built-in visual catalogs.
-- **Known Limitation:** `Fixtures.luau` raycasts do not currently exclude `Rig.security` barrier parts explicitly.
-
-### 9.3 Gobos
-
-- Profile fixtures support `wheel` (`beam` or `gobo` mode), `gobo` (`0..15`), `gobo spin` (`-100..100`), `iris` (`5..100`), and `zoom` (default `25`).
-- `Fixtures.setCustomGoboOnSelections` / `getSelectionCustomGobo` assign custom gobo textures/drawings directly to selected fixtures.
+1. Create a timeline slot inside a **`timecode`** window (enter timeline name + optional **Timecode Song ID**).
+2. Add clips onto tracks by **clicking** palette items (Effects, Steps, Intensity, Iris, Gobo, Pyro, Fireworks, Commands, Cams, etc.).
+3. Set each clip's `trigger time (seconds)` and duration.
+4. Click **Play** (or **Pause**, **Stop**, **Seek**). Blur assigns every active clip a collision-free runtime key ``__tc:{tlKey}:{trackId}:{clipId}``.
+5. When a clip finishes (or Stop is pressed), Blur cleanly resets its output:
+   - `effect` -> `effectEngine.stop(rKey, false)`
+   - `step` -> `stepEngine.stop(rKey, false)`
+   - `intensity` -> `dim = 0`
+   - `iris` -> `iris = 100`
+   - `gobo` -> `gobo = 0`, `wheel = 0`, `gobo spin = 0`
+   - `attr` -> releases/resets that attribute.
 
 ---
 
-## 10. Visual Node Engine (`TDEngine`), `TDRuntime` & Display Projection Mapping
+## 12. Visual Node Engine: How Nodes Work, How to Wire Them & Presets
 
-Blur v1 embeds a complete **TouchDesigner-inspired 7-family procedural visual node engine** running with `--!native` Luau compilation.
+Blur v1 ships a real, TouchDesigner-inspired **7-family procedural visual node engine** under `Modules/TDEngine/` (compiled with `--!native` Luau).
 
-### 10.1 How the Cook Graph Works (`TDCore.luau`)
+### 12.1 Understanding the 7 Node Families & Colors
 
-- Every node belongs to one of 7 families: `COMP`, `TOP`, `CHOP`, `SOP`, `POP`, `DAT`, `MAT`.
-- `TDCore.newNetwork(opts)` creates a graph with shared frame context: `{ frame, dt, time, bpm, beat, beatFrac, bar, width (def 96), height (def 96), network }`.
-- **Lazy Dependency Evaluation:** Calling `op:cook(ctx)` evaluates inputs on demand, caches output per `cookFrame`, supports `lock` (freeze output), `bypass` (pass input 1 through), and catches/rate-limits cook errors safely with `pcall` + `_warnedErr`.
-- **CHOP Parameter Binding:** Any parameter on any node can be live-driven by any CHOP channel via `op:bindPar(key, chopOp, channelName, scale, offset)` or a live Luau expression via `op:bindExpr(key, fn)`.
-- **Cycle Protection:** `TDRuntime.luau` runs `Cycle(fromId, toId)` before accepting links so circular feedback paths cannot stack-overflow or freeze Studio.
+| Family | Count | Data Flowing Through Wires | What You Use It For |
+| :--- | :---: | :--- | :--- |
+| **`TOP`** (Texture) | **114** | 2D RGBA pixel buffers (`width x height x 4` bytes) | Procedural gradients, noise, kaleidoscopes, blurs, glows, composites, color grading, and 3D software rendering (`TOP:render`) |
+| **`CHOP`** (Channel) | **105** | Live numeric signals & sample arrays | Audio loudness/FFT DSP, LFOs, beat pulses, timers, sequencers, smoothing (`lag`), math scaling, and parameter modulation |
+| **`SOP`** (Surface) | **107** | 3D mesh tables (`positions`, `uvs`, `triangles`) | Spheres, tori, boxes, tubes, superformulas, fractal L-systems, particle streams, and 3D mesh deformers |
+| **`POP`** (Point) | **96** | 3D point clouds (`px, py, pz, r, g, b, scale`) | Glowing particle swarms, depth-displaced textures (`POP:topto`), vortices, and force fields |
+| **`DAT`** (Data) | **43** | Structured tables & text strings | Data lists, coordinate tables, CSV/JSON parsing, filtering, and routing into `SOP:datto`/`POP:datto` |
+| **`MAT`** (Material) | **13** | Shading descriptor tables | Wireframe, constant, PBR, and surface styling attached to `COMP:geometry` input 2 |
+| **`COMP`** (Component) | **35** | Hierarchy, cameras, lights, clocks, projection maps | Sub-networks, 3D cameras, lights, `COMP:time`, and **`COMP:projectionmapper`** (maps visuals onto LED walls!) |
+| **Total** | **513** | | **Every single one of these 513 operators is documented in Section 20** |
 
-### 10.2 Built-in One-Click Node Presets (`TDPalettePresets.luau`)
+### 12.2 Node Graph Editor Controls (`NodeGraph.luau`)
 
-| Preset ID | Display Name | What It Generates |
-| :--- | :--- | :--- |
-| `audioFeedbackTunnel` | `Feedback Tunnel` | 8-node audio-reactive tunnel loop |
-| `liquidNeonKaleidoscope` | `Liquid Kaleidoscope` | 6-node mirrored neon kaleidoscope |
-| `rgbDelayPlasma` | `RGB Delay Plasma` | 5-node RGB-shifted plasma visual |
-| `audioSpectrumWall` | `FFT Spectrum Wall` | 5-node live audio FFT spectrum wall |
-| `superFormula3D` | `3D Holo Torus` | 6-node animated 3D superformula mesh rendered onto LED walls |
-| `pointCloudVortex` | `PointCloud Vortex` | 6-node spinning 3D POP point cloud vortex |
+- **Spawn a node:** Click a family button (`COMP`, `TOP`, `CHOP`, `SOP`, `POP`, `DAT`, `MAT`), type to filter all operators in that family, and click a tile to spawn it.
+- **Move a node:** Drag its header bar.
+- **Pan the canvas:** Hold middle-mouse (scroll wheel) and drag.
+- **Wire two nodes:** Click the **`OUT`** dot on the left node, then click the **`IN`** dot on the right node. (Circular feedback loops are automatically blocked by `Cycle(fromId, toId)` in `TDRuntime.luau` so the graph can never freeze Studio!)
+- **Edit a parameter / slider:** Select the node and change any parameter (`key=value`, e.g., `brightness=1.4` or `axis=x`).
+- **Bind a `CHOP` to ANY slider:** `op:bindPar(key, chopOp, channelName, scale, offset)` computes:
+  `finalValue = chopValue * scale + offset`
+  every single frame!
+- **Bypass / Lock:** Toggle `bypass` to pass Input 1 straight through without running this node, or `lock` to freeze its output buffer.
+- **Remove / Clear:** Right-click a node to remove it, or click **Clear Wires** to start fresh.
 
-### 10.3 Frame Baking & Caching (`TDRuntime.luau`)
+### 12.3 The 6 One-Click Starter Node Presets (`TDPalettePresets.luau`)
 
-- Renders frames into Roblox `EditableImage` buffers (`96x96` default, configurable).
-- Can bake **60 frames** (**36** on low-spec touch devices) using `EncodingService` Zstd compression + Base64 encoding and cache them in:
-  1. Optional static place folder: `kitFolder.TDBakedCache` / `ReplicatedStorage.BlurTDBakedCache`.
-  2. Server DataStore: `blur_v1_tdcache` via `saveTDCache` / `loadTDCache`.
+| Preset ID | Display Name | Nodes | What It Produces |
+| :--- | :--- | :---: | :--- |
+| `audioFeedbackTunnel` | `Feedback Tunnel` | 8 | Audio-reactive tunnel visual |
+| `liquidNeonKaleidoscope` | `Liquid Kaleidoscope` | 6 | Mirrored flowing neon kaleidoscope |
+| `rgbDelayPlasma` | `RGB Delay Plasma` | 5 | RGB channel-delayed plasma wave |
+| `audioSpectrumWall` | `FFT Spectrum Wall` | 5 | Live audio FFT spectrum bars across LED walls |
+| `superFormula3D` | `3D Holo Torus` | 6 | Spinning 3D superformula mesh rendered onto displays |
+| `pointCloudVortex` | `PointCloud Vortex` | 6 | Spinning 3D particle vortex |
 
-### 10.4 Display Projection Mapping (`TDCOMP.luau:projectionmapper`)
+### 12.4 How Display Projection Mapping Works (`COMP:projectionmapper`)
 
-Projects a single `EditableImage` cleanly across flat, split, angled, overhead, or curved LED walls using surface axes detected from each panel's `SurfaceGui.Face` (`Front`, `Back`, `Left`, `Right`, `Top`, `Bottom`). Panels whose normals align within `Dot > 0.88` are clustered into walls automatically.
+One single `EditableImage` can drive flat, angled, curved, overhead, or split LED screens under `Rig.main.display`. `projectionmapper` inspects each panel's `SurfaceGui.Face` (`Front`, `Back`, `Left`, `Right`, `Top`, `Bottom`), clusters panels facing the same direction (`Dot > 0.88`), and slices `(u0,v0,u1,v1)`:
 
-| Mode | Behavior |
-| :--- | :--- |
-| `stageUnfold` | Default. Unfolds angled/side walls into one continuous horizontal canvas across the whole stage |
-| `spatialSlice` | Slices UVs directly by physical 3D world position across panels |
-| `cylindrical` | Wraps UVs smoothly around curved/arc LED walls |
-| `perWall` | Maps the full visual independently onto each detected wall cluster |
-| `fitEach` | Maps full `0..1` UVs onto every individual LED panel |
+- **`stageUnfold`** *(default)*: Unfolds angled wings + center LED wall into one continuous panoramic canvas.
+- **`spatialSlice`**: Crops UVs purely from real 3D world positions.
+- **`cylindrical`**: Wraps smoothly around curved/arc LED walls.
+- **`perWall`**: Repeats the full image cleanly across each separate wall cluster.
+- **`fitEach`**: Fits the full `0..1` image onto every single panel individually.
 
-### 10.5 The 7 Operator Families (513 Total Registered Operators)
+### 12.5 Frame Baking & Zero-Lag Caching (`TDRuntime.luau`)
 
-| Family | Registered | Registry Achievable | Total Spec | Purpose |
-| :--- | :---: | :---: | :---: | :--- |
-| `COMP` | 35 | 28 native60 | 43 | Sub-networks, 3D cameras, lights, time, and `projectionmapper` |
-| `TOP` | 114 | 79 bufferShader | 148 | 2D image/texture generators, color grading, blurs, composites, transforms, and 3D renderers |
-| `CHOP` | 105 | 99 native60 | 171 | Audio DSP, LFOs, math, envelopes, triggers, beat clocks, sequencing, and parameter routing |
-| `SOP` | 107 | 97 bufferShader | 112 | 3D procedural meshes, primitives, superformulas, L-systems, deformers, and topology |
-| `POP` | 96 | 91 native60 | 104 | 3D point clouds, particle grids/spheres/tori, forces, math, and conversions |
-| `DAT` | 43 | 40 native60 | 74 | Tables, text, scripts, data routing, and structured metadata |
-| `MAT` | 13 | 11 native60 | 13 | Materials, shading properties, and surface styling |
-| **Total** | **513** | **486** | **665** | **All 513 registered operators are listed in Appendix A** |
-
----
-
-## 11. Audio Engine, Speakers & Audio-Reactive Lighting
-
-`Modules/AudioEngine.luau` (826 lines) manages playback, mixing, spatial speakers, and live meter extraction:
-
-- **Base volume:** `PLAYER_BASE_VOL = 0.25`.
-- **Spatial Speaker Roles (`ROLE_EQ`):**
-
-| Role | Low (dB) | Mid (dB) | High (dB) | Use Case |
-| :--- | :---: | :---: | :---: | :--- |
-| `full` | `0` | `0` | `0` | Full-range line arrays / mains |
-| `sub` | `+2` | `-80` | `-80` | Subwoofers (isolates low end cleanly) |
-| `top` | `-6` | `0` | `0` | Mid/high tops & fills |
-
-- **Public API:** `playSong`, `stopSong`, `togglePause`, `seekTo`, `stepSong`, `setSpeedPitch`, `applyFilterGraph`, `setBand`, `setAllBands`, `setEq`, `setZoneGain`, `applyGroupSpeakerRole`, `getSelectedSpeakerNames`, `getTargetSummary`, `getMeters`, `getState`, `applyRemote`, `init`.
-- **Audio-Reactive Link:** Live loudness/FFT meters feed directly into:
-  - Effects engine (`audio/sub`, `mid`, `peak`, `master` bindings).
-  - Visual node engine (`CHOPAudioDSP` operators driving `TOP` colors, pulses, zooms, or `POP` forces).
-  - Cue Stack `Sound` triggers (rate-limited via `shared.cueSoundLastAt`).
-
-> **Note on Roblox Audio Permissions:** Owned or public audio IDs are required for playback. Unowned/private audio IDs fail with `Requester does not have permission for Asset` in Studio Output.
+Complex node patches can bake **60 frames** (**36** on touch/low-spec devices) compressed with **Zstd + Base64** via `EncodingService` into either `blur_v1_tdcache` DataStore (`saveTDCache`/`loadTDCache`) or an optional static `TDBakedCache` / `BlurTDBakedCache` folder inside the place.
 
 ---
 
-## 12. Stage Hardware: Hoists, Pyro, Fireworks, OmegaFX, Drones, Cams & Crowd
+## 13. Audio Engine, Spatial Speakers & Audio-Reactive Lighting
 
-### 12.1 Chain Hoists (`ServerHost.luau`, `Fixtures.luau`)
+`Modules/AudioEngine.luau` drives music playback, spatial speakers, EQ, and audio reactivity:
 
-- Controlled server-side on `Heartbeat` (`raise`, `lower`, `stop`, homing via `state.hoistHoming`).
-- Adjusts `RopeConstraint.Length` smoothly using `dir * speed * dt * 0.1`.
-- Syncs offsets back to clients via `syncHoistOffsetFromServer` / `flushHoistOffsets` so attached fixtures stay aligned.
+- **Songs vs. Song Player:** `Songs` stores your saved track library (Audio Asset IDs); `Song Player` plays, pauses, seeks (`seekTo`), steps (`stepSong`), and shifts speed/pitch (`setSpeedPitch`).
+- **Base Player Volume:** `PLAYER_BASE_VOL = 0.25`.
+- **Spatial Speaker Roles (`ROLE_EQ`):** Group your `Rig.speakers` models and tag each group's role right inside the Group Editor:
+  - **`full`** (Mains / Line Arrays): Low `0 dB`, Mid `0 dB`, High `0 dB`
+  - **`sub`** (Subwoofers): Low `+2 dB`, Mid `-80 dB`, High `-80 dB`
+  - **`top`** (Mid/High Fills): Low `-6 dB`, Mid `0 dB`, High `0 dB`
+- **Live Reactivity:** `audioEngine.getMeters()` feeds live loudness/bands into Effects (`sub`, `mid`, `peak`, `master`), `CHOPAudioDSP` visual nodes, and Cue Stack Sound triggers.
 
-### 12.2 Pyro (`Core/PyroCatalog.luau`, `Modules/PyroEngine.luau`)
+*(Remember: Roblox only plays audio IDs owned by the game/creator or marked public. Private audio IDs fail with `Requester does not have permission for Asset` in Output.)*
 
-**21 built-in pyro presets** across 4 categories (all tintable via color controls):
+---
 
-- **Flames (4):** `wavo_fire` (Stage Fire Jet), `wavo_tall_flame` (Tall Flame Jet), `wavo_flame_bar` (Flame Bar), `bulb_fire` (Fireball Burst, one-shot).
-- **Cryo & Atmosphere (6):** `wavo_co2` (CO2 Stage Jet), `wavo_eco2_jet` (Eco2 Blast), `wavo_geyser` (Cryo Geyser), `wavo_haze` (Stage Haze Machine), `wavo_fog` (Low Stage Fog), `bubbles` (Smoke Bubbles).
-- **Sparks & Confetti (5):** `cold_spark` (Cold Sparkular), `stage_sparks` (Spark Fountain), `confetti` (Confetti Cannon, one-shot), `streamers` (Stadium Streamers, one-shot), `powder` (Powder Blaster, one-shot).
+## 14. Stage Hardware: Hoists, Pyro, Fireworks, OmegaFX, Drones, Cams & Crowd
+
+### 14.1 Chain Hoists (`ServerHost.luau`, `Fixtures.luau`)
+
+- Operated smoothly on the server `Heartbeat` loop (`raise`, `lower`, `stop`, and `Home` via `state.hoistHoming`).
+- Adjusts `RopeConstraint.Length` using `dir * speed * dt * 0.1` and syncs offsets back to clients (`syncHoistOffsetFromServer` / `flushHoistOffsets`) so attached fixtures track truss height live.
+
+### 14.2 Stage Pyro (`Core/PyroCatalog.luau`, `Modules/PyroEngine.luau`)
+
+Triggers individual stage pyro units under `Rig.pyro/<Category>/<Unit>/use/emitter` with **Toggle**, **Hold**, **Pulse**, or **Random** modes. All **21** presets are tintable:
+
+- **Flames (4):** `wavo_fire`, `wavo_tall_flame`, `wavo_flame_bar`, `bulb_fire` (one-shot)
+- **Cryo & Atmosphere (6):** `wavo_co2`, `wavo_eco2_jet`, `wavo_geyser`, `wavo_haze`, `wavo_fog`, `bubbles`
+- **Sparks & Confetti (5):** `cold_spark`, `stage_sparks`, `confetti` (one-shot), `streamers` (one-shot), `powder` (one-shot)
 - **Mines & Comets (6):** `cone_mine`, `crackle_mine`, `spark_comet`, `big_boy_mine`, `spark_lines`, `fw_line`.
 
-Each unit under `Rig.pyro/<Category>/<Unit>` needs only **1 anchored `use/emitter` Part** holding `ParticleEmitter`s and optional `Sound`s; decorative casing meshes live cleanly inside `model/` (optional, safe to swap anytime).
+### 14.3 Fireworks & OmegaFX (`Core/PyroCatalog.luau`, `Core/OmegaFX/`)
 
-### 12.3 Fireworks & OmegaFX (`Core/PyroCatalog.luau`, `Core/OmegaFX/`)
+- **14 Built-in Firework Presets:** `big_shell`, `small_shell`, `drop_shell`, `dot_shell`, `bomb_shell`, `gold_willow`, `blue_peony`, `crimson_chry`, `saturn_ring` (`double_ring`), `heart_burst` (`heart`), `star_burst` (`star`), `spiral_gal` (`spiral`), `palm_tree` (`palm`), `rainbow_fin` (`rainbow` + `crackle`).
+- **Custom Drawable Firework (`openFireworkSlotPicker`):** Draw any freehand shape or stamp, customize launch altitude, burst spread, star count, gravity/droop, fan angles (`start`/`end`), from/to launcher pads, shot interval, and shell count!
+- **9 OmegaFX Sequences:** `0 Left to Right`, `1 Right to Left`, `2 Outwards In`, `3 Shifted Out-In`, `4 Center Out`, `5 Shifted Center-Out`, `6 Odd First`, `7 Even First`, `8 Random`. Dynamically discovers Aerial, Comet, and Mine modules inside `Core/OmegaFX/Effects`.
 
-- **14 built-in custom firework presets:** `big_shell`, `small_shell`, `drop_shell`, `dot_shell`, `bomb_shell`, `gold_willow`, `blue_peony`, `crimson_chry`, `saturn_ring` (`double_ring`), `heart_burst` (`heart`), `star_burst` (`star`), `spiral_gal` (`spiral`), `palm_tree` (`palm`), `rainbow_fin` (`rainbow` + `crackle`).
-- **9 OmegaFX sequences:** `0 Left to Right`, `1 Right to Left`, `2 Outwards In`, `3 Shifted Out-In`, `4 Center Out`, `5 Shifted Center-Out`, `6 Odd First`, `7 Even First`, `8 Random`.
-- Omega effect modules are dynamically scanned from `Core/OmegaFX/Effects/{Aerial,Comet,Mine}/Omega` (136 preset modules shipped in the distributed Roblox model).
+### 14.4 Festival Drones (`Modules/DroneEngine.luau`, `Rig/drones/Positions.luau`)
 
-### 12.4 Festival Drones (`Modules/DroneEngine.luau`, `Rig/drones/Positions.luau`)
+API: `launchGrid`, `morphTo(formation)`, `returnHome`, `emergencyCut`, `setPyro`, `getFormationNames`, `getState`. Uses precomputed 3D formation coordinates stored in `Positions.luau` (3,866 lines).
 
-- Public API: `getFormationNames`, `launchGrid`, `morphTo`, `returnHome`, `emergencyCut`, `setPyro`, `applyRemote`, `getState`, `init`.
-- Moves swarms smoothly on the client using formation coordinate tables in `Positions.luau` (3,866 lines) with optional pyro payload toggles and emergency disarm/cut.
+### 14.5 Broadcast Cams (`Modules/CamsEngine.luau`)
 
-### 12.5 Broadcast Cams (`Modules/CamsEngine.luau`)
+API: `getCameraList`, `getFocusPoints`, `findCamByName`, `setWatching`, `triggerCue`, `applyPatch`, `getCurrentCFrame`, `getState`. Smoothly eases `CurrentCamera` between cues with custom FOV and automatically restores normal player camera control on `Esc`, exiting Watch, or avatar respawn (`CharacterAdded`).
 
-- Public API: `getCameraList`, `getFocusPoints`, `findCamByName`, `getState`, `getCurrentCFrame`, `setWatching`, `triggerCue`, `applyPatch`, `init`.
-- Smoothly interpolates `CurrentCamera` between cues with FOV control and target tracking.
-- Hooks `CharacterAdded` to guarantee the player's normal camera restores cleanly on respawn/reset, `Esc`, or exiting Watch mode.
-- Physical camera parts in `Rig.cams` are auto-hidden at boot by `Bootstrap.server.luau`.
+### 14.6 Crowd Glowsticks (`Modules/CrowdEngine.luau`)
 
-### 12.6 Crowd Glowsticks (`Modules/CrowdEngine.luau`)
-
-- Distributes a `Tool` (`CanBeDropped = false`) into player `Backpack` synced across the server.
-- Public API: `getState`, `applyState`, `init`.
-- **11 built-in effects & directional spatial sweeps:**
-  - `solid`, `sine`, `hold`
-  - `sweep_td` (top-to-down), `sweep_dt` (down-to-top)
-  - `sweep_rl` (right-to-left), `sweep_lr` (left-to-right)
-  - `sweep_bl_tr`, `sweep_tr_bl`, `sweep_tl_br`, `sweep_br_tl`.
+Equippable `Tool` (`CanBeDropped = false`) placed inside player `Backpack` and synced across all clients. Supports **11** built-in effects/sweeps: `solid`, `sine`, `hold`, `sweep_td`, `sweep_dt`, `sweep_rl`, `sweep_lr`, `sweep_bl_tr`, `sweep_tr_bl`, `sweep_tl_br`, `sweep_br_tl`.
 
 ---
 
-## 13. Macros, Show Commands (`;`), Roles & `Rig.security`
+## 15. Macros, Show Commands (`;`), Roles & `Rig.security` Barriers
 
-### 13.1 Macros (`Modules/MacrosEngine.luau`)
+### 15.1 Macros (`Modules/MacrosEngine.luau`)
 
-Vertical sequential action lists runnable from a pool tile, keybind, `;macro <name>`, or Timecode cue.
+Chain up to any number of the **12 action kinds** in sequence and trigger from a tile, keybind, `;macro <name>`, or Timecode cue:
 
-**All 12 Supported Macro Action Kinds (`macros.ACTION_KINDS`):**
-
-| Kind | Example Arg | Behavior |
+| Action Kind | Example | What It Does |
 | :--- | :--- | :--- |
 | `wait` | `1.0s` or `2b` | Pauses in seconds (`s`) or live BPM beats (`b`), clamped `0.02..60s` |
-| `blackout` | `on` / `off` / `toggle` | Sets/toggles Blackout and syncs across server |
-| `attr` | `dim=100` | Sets attribute on current `shared.selections` |
-| `color` | `255,255,255` | Applies RGB color to current selections |
-| `sweep` | `L:255,60,120` | Sets `Sweep L` or `Sweep H` color |
-| `slot` | `Effects/Wave 1` | Resolves and triggers a pool slot by `Window/Slot` or slot name |
-| `pyro` | `co2_jet` | Fires a pyro pulse by preset ID |
+| `blackout` | `on` / `off` / `toggle` | Sets or toggles Blackout globally |
+| `attr` | `dim=100` | Sets attribute on current selection |
+| `color` | `255,255,255` | Applies RGB color to current selection |
+| `sweep` | `L:255,60,120` | Updates Sweep L or Sweep H color |
+| `slot` | `Effects/Wave 1` | Triggers any pool slot by `Window/Slot` or name |
+| `pyro` | `wavo_co2` | Pulses a pyro preset |
 | `firework` | `star` | Launches a firework shape or Omega shell |
-| `song` | `110636313131368` | Starts playback of an audio Asset ID |
-| `cam` | `Cam_1_Front` | Cuts broadcast camera to named cam |
-| `drone` | `morph:sphere` | Dispatches `launch`, `rth`, or `morph:<formation>` |
-| `command` | `;announce SHOWTIME` | Executes any Blur show command |
+| `song` | `110636313131368` | Starts playback of an audio ID |
+| `cam` | `Cam_1_Front` | Cuts camera to target name |
+| `drone` | `morph:sphere` | Sends `launch`, `rth`, or `morph:<formation>` |
+| `command` | `;announce SHOWTIME` | Runs any show command |
 
-### 13.2 Show Commands (`Modules/SecurityAndCommands.luau`, `ServerHost.luau`)
+### 15.2 Show Commands (`SecurityAndCommands.luau`, `ServerHost.luau`)
 
-Primary prefix is **`;`** (also hooked into `TextChatService.SendingMessage`). The legacy `:` prefix is still accepted for compatibility. Commands can also be run from the Command Palette (`F2` / `~`).
+Use **`;`** in chat or Command Palette (`F2` / `~`). Legacy `:` still works too.
 
-| Command | Runs On | Behavior |
-| :--- | :--- | :--- |
-| `;fly` / `;unfly` | Client | Toggle/disable flight (`WASD`, `E`/`Space` up, `Q` down, speed `55`) |
-| `;noclip` / `;clip` | Client | Toggle/disable character collision |
-| `;blackout` | Client -> Server | Toggle blackout and broadcast |
-| `;bpm <20..300>` | Client -> Server | Set master BPM (clamped `20..300`) |
-| `;cam <name>` | Client | Cut Broadcast Cam to `<name>` (FOV `70`) |
-| `;macro <name>` | Client | Run macro matching `<name>` |
-| `;announce <text>` / `;h <text>` | Server | Display top banner on all players' screens for `4.5s` |
-| `;kick <player>` | Server | Kick target player (cannot kick self) |
-| `;bring <player>` | Server | Teleport target in front of operator |
-| `;tp <player>` / `;to <player>` | Server | Teleport operator in front of target |
-| `;respawn [player]` / `;re [player]` | Server | Reload character (defaults to self) |
-| `;god [player]` | Server | Set `MaxHealth` and `Health` to `math.huge` |
-| `;speed <4..120>` | Server | Set operator `WalkSpeed` (clamped `4..120`) |
-| `;lockserver` / `;unlockserver` | Forwarded only | Sent by client to server; no handler exists in `ServerHost.luau` yet |
+- **Client Commands:** `;fly` / `;unfly` (speed `55`, `WASD` + `E`/`Space`/`Q`), `;noclip` / `;clip`, `;blackout`, `;bpm <20..300>`, `;cam <name>`, `;macro <name>`.
+- **Server Commands:** `;announce <text>` / `;h <text>` (`4.5s` top banner), `;kick <player>` (cannot kick self), `;bring <player>`, `;tp <player>` / `;to <player>`, `;respawn [player]` / `;re [player]`, `;god [player]`, `;speed <4..120>`.
+- **Note:** `;lockserver` / `;unlockserver` are forwarded by the client module, but `ServerHost.luau` does not currently have handlers for them.
 
-### 13.3 Role Hierarchy & `Rig.security` Barriers
+### 15.3 Default Roles & `Rig.security` Walls
 
-**Default Roles (`sec.DEFAULT_ROLES`):**
+Default rank ladder: `Owner` (`100`, `[OWNER]`) > `Admin` (`80`, `[ADMIN]`) > `Lighting Op` (`60`, `[OP]`) > `VIP` (`30`, `[VIP]`) > `Guest` (`0`).
 
-| ID | Name | Rank | Chat Tag | Color |
-| :--- | :--- | :---: | :---: | :--- |
-| `owner` | Owner | `100` | `[OWNER]` | `255, 210, 80` |
-| `admin` | Admin | `80` | `[ADMIN]` | `255, 95, 95` |
-| `operator` | Lighting Op | `60` | `[OP]` | `95, 185, 255` |
-| `vip` | VIP | `30` | `[VIP]` | `215, 130, 255` |
-| `guest` | Guest | `0` | (none) | `180, 185, 195` |
-
-Each role supports manual assignment (`userRoles[UserId]`), `gamepassId`, and `groupId` + `minGroupRank` auto-assignment.
-
-**`Rig.security` Invisible Barriers:** Place any `BasePart` inside `Rig.security` (or `Workspace.Security`). For players below the wall's `minRank` (default `30`), `CanCollide = true` (and `LocalTransparencyModifier = 0` when `opaque = true`). Players at or above `minRank` walk straight through with `CanCollide = false` and `LocalTransparencyModifier = 1`.
+Any `BasePart` placed inside `Rig.security` (or `Workspace.Security`) becomes an automatic rank-gated barrier: players below `minRank` (default `30`) hit `CanCollide = true` (and `LocalTransparencyModifier = 0` when `opaque = true`), while authorized players pass straight through with `CanCollide = false` and `LocalTransparencyModifier = 1`.
 
 ---
 
-## 14. Persistence, DataStore Limits, Flux Importer & Diagnostics
+## 16. Showfiles, DataStore Limits, Flux Importer & ProTools
 
-### 14.1 DataStore Architecture & 4 MB / 50-Char Guards (`ServerHost.luau`)
+### 16.1 Persistence & Automatic Safety Guards (`ServerHost.luau`)
 
-- **Primary Store:** `blur_v1_showfiles` (scope `'showfiles'`).
-- **Additional Stores:** `blur_v1_showfiles_legacy` (scope `'showfiles'`), `blur_v1_tdcache`, and `flux kit` (for legacy Flux import).
-- **50-Character Key Guard:** `local safeKey = tostring(state.showfileName or 'show'):sub(1, 50)`.
-- **4 MB Payload Guard:** Before `store:SetAsync(safeKey, payload)`:
-  1. Iteratively removes oldest `payload.history` entries until encoded JSON is `< 3,200,000` bytes.
-  2. If still `> 4,194,304` bytes, clears `payload.history = {}` and re-encodes.
-  3. If still `> 4,194,304` bytes, emits a clear warning and returns `false` instead of silently failing.
-- All DataStore calls run inside `pcall()`.
+- **DataStores:** `blur_v1_showfiles` (scope `'showfiles'`), `blur_v1_showfiles_legacy`, `blur_v1_tdcache`, and `flux kit`.
+- **Key Guard:** Automatically clamps showfile keys to **50 characters** (`:sub(1, 50)`).
+- **4 MB Guard:** Before `SetAsync`, trims oldest `payload.history` entries until JSON size `< 3,200,000` bytes; if still `> 4,194,304`, clears `history`; if still `> 4,194,304`, logs a clear warning and returns `false` instead of silently failing.
+- **Studio Note:** Enable **Game Settings > Security > Enable Studio Access to API Services** to persist across Studio Play sessions.
 
-### 14.2 Flux-to-Blur Importer (`Modules/FluxImporter.luau`)
+### 16.2 Flux-to-Blur Importer (`Modules/FluxImporter.luau`)
 
-- API: `init`, `findFluxRoot`, `scan`, `runImport`, `openImportModal`.
-- Scans existing Flux rigs/show data in the place (and optionally `flux kit` DataStore) and converts compatible groups, presets, and rig structures directly into Blur v1.
+Scans existing Flux kits/show data in the place (`findFluxRoot`, `scan`, `runImport`, `openImportModal`) so you can bring Flux rigs, groups, and compatible presets straight into Blur v1.
 
-### 14.3 ProTools, Atmosphere Baseline & Diagnostics (`Modules/ProTools.luau`)
+### 16.3 Built-in ProTools (`Modules/ProTools.luau`)
 
-- **`openAtmosphereModal`:** Captures original Roblox `Lighting` properties on startup and exposes **Restore Original Lighting** so mood presets (`Dark Warehouse`, `Golden Sunset`, `Daylight Festival`) never permanently overwrite your place's lighting.
-- **`openPatchSheet`:** Quick overview of patched rig fixtures.
-- **`openAimModal` / `aimSelectionsAtPoint`:** Aim all selected moving heads at a single 3D stage target point.
-- **`autoBuildStarterShow`:** Generates a starter layout quickly on a fresh rig.
-- **`openScreenLockModal`:** Locks the console screen against accidental clicks.
-- **`openCommandPalette`:** Keyboard command palette (`F2` / `~`).
-- **`mountPerfHud`:** Live FPS / performance HUD toggle.
-- **`openStudioAiBuilder`:** Studio-only pre-show builder tool.
+- **`openAtmosphereModal`:** Lighting mood presets (`Dark Warehouse`, `Golden Sunset`, `Daylight Festival`) with startup baseline snapshot and **`Restore Original Lighting`**.
+- **`openPatchSheet`:** Quick overview table of patched rig fixtures.
+- **`openAimModal` / `aimSelectionsAtPoint`:** Aim every selected moving head at one 3D stage coordinate.
+- **`autoBuildStarterShow`:** Builds a starter console layout fast on a blank stage.
+- **`openScreenLockModal`:** Protects the console from accidental clicks mid-show.
+- **`openCommandPalette`:** Fast keyboard command launcher (`F2` / `~`).
+- **`mountPerfHud`:** Live FPS / performance overlay.
+- **`openStudioAiBuilder`:** Studio-only pre-show builder helper.
 
 ---
 
-## 15. Worked End-to-End Live Show Examples
+## 17. Worked End-to-End Live Show Recipes
 
-### Example 1: Building a Complete Song Drop from Scratch
+### Recipe A: Building a Full Song Drop from Zero
 
-**Goal:** Profiles sweep into an overhead fan during the buildup, snap white with a strobe blinder hit + CO2 blast on the drop, then shift into a blue/magenta audio-reactive visual wall.
+1. **Patch & Group:** Select all profiles -> save Group **`All Profiles`**. Select all PARs -> save Group **`All PARs`**. Group `Rig.speakers` as **`Main Arrays`** (`role = full`) and **`Subs`** (`role = sub`).
+2. **Buildup Look (Playback 1):** Select `All Profiles` -> `Locate` -> Color cyan (`0,200,255`) -> Zoom `15` -> Fan Pan/Tilt inward -> Store into **Playback 1** (`Buildup`, fade `2.0s`, priority `normal`).
+3. **Moving Effect:** Open `effect` -> `+` -> Standard Effect -> Target `All Profiles` -> Layer 1: `pan`, `sine`, `-35..35`, `phase 0..360`, BPM sync -> Layer 2: `tilt`, `cosine`, `-15..15`, `phase 0..360` -> Layer 3: `dim`, `bump`, `20..100`, `width 0.35`.
+4. **Drop Blinder Step:** Open `step` -> `+` -> Target `All PARs` -> `dim=100`, white, `wait=0`, `attack=0.04`, `dwell=0.25`, `decay=0.9`, `revert=yes`.
+5. **Audio-Reactive Visual Wall:** Open Node Graph -> load preset `FFT Spectrum Wall` -> wire into `COMP:projectionmapper` (`stageUnfold`) -> play your track.
+6. **One-Click Drop Macro:** Add `cam:Cam_1_Front` -> `slot:Steps/Drop Blinder` -> `pyro:wavo_co2` -> `color:255,40,180` -> `command:;announce DROP!`.
+7. **Bind or Timecode:** Bind the macro to a keyboard key via **Keybinds**, or click-add it onto a **Timecode** track at the drop second.
 
-1. **Patch & Group:**
-   - Open **Select Fixtures**, select all `profile` fixtures, and save them as Group **`All Profiles`**.
-   - Select all `par` fixtures, save as Group **`All PARs`**.
-   - Select `Co2/1` under `pyro` (or verify it appears in the Pyro window).
-2. **Create Buildup Look (Playback 1):**
-   - Select **`All Profiles`**, click **`Locate`** (Dim `100`, Shutter `100`, upright white).
-   - Set **Color** to deep cyan (`0, 200, 255`), adjust **Pan/Tilt** into an inward fan, lower **Zoom** to `15`, and store as **Position Preset `Fan In`**.
-   - Record into **Playback 1** (`Buildup Fan`, fade `2.0s`).
-3. **Create Drop Hit (Step + Pyro):**
-   - Create a **Step** (`Drop Blinder`) on **`All PARs`**: `dim = 100`, `color = white`, `wait = 0`, `attack = 0.05`, `dwell = 0.25`, `decay = 0.8`, `revert = yes`.
-   - Confirm `wavo_co2` pad works in the **Pyro** window.
-4. **Create Visual Wall (Node Graph):**
-   - Open the **Node Graph** editor, load preset **`FFT Spectrum Wall`** (`audioSpectrumWall`) or **`Feedback Tunnel`** (`audioFeedbackTunnel`).
-   - Connect output to **`COMP:projectionmapper`** set to `mode = 'stageUnfold'` targeting your `Rig.main.display` panels.
-   - Start your song in **Songs / Song Player** (using an owned/public Audio ID).
-5. **Create One-Click Drop Macro (`Drop 1`):**
-   - Add Macro actions in order:
-     1. `cam` -> `Cam_1_Front`
-     2. `slot` -> `Steps/Drop Blinder`
-     3. `pyro` -> `wavo_co2`
-     4. `color` -> `255,40,180`
-     5. `command` -> `;announce DROP!`
-   - Trigger the macro live on the beat (or bind it to a keyboard key via **Keybinds**, or drop it onto a **Timecode** lane at the exact drop timestamp!).
-6. **Save Safely:**
-   - Run **Save** (check key <= 50 chars and size < 4 MB). Enable Studio API Services when testing persistence across Play sessions.
+### Recipe B: Custom Audio-Reactive 3D Hologram Node Patch
 
-### Example 2: Festival Opener with Drones, Hoists & OmegaFX
+1. Spawn `CHOP:audio` (or `CHOP:audiospectrum`) -> `CHOP:math` -> `CHOP:lag` (smooth decay so motion feels buttery).
+2. Spawn `SOP:superquad` (set `m1=6`, `m2=6`) -> `SOP:noise` (gentle vertex ripple).
+3. Bind `SOP:noise` amplitude parameter to the smoothed `CHOP:lag` output via `bindPar`.
+4. Spawn `TOP:render` (`style = 'shadedWire'`, `rotSpeedY = 28`), connect the `SOP` mesh into Input 1.
+5. Pass `TOP:render` -> `TOP:hsvadjust` -> `TOP:bloom` -> `COMP:projectionmapper` (`cylindrical` for curved LED walls or `stageUnfold` for flat + side wings).
 
-1. Open **Hoist**, lower truss group slightly (`Lower`), then verify `Home` returns cleanly.
-2. Open **Drones**, click **`Launch Grid`**, morph into your opening shape (`morphTo`), and arm **`Return Home`** (keep **`Emergency Cut`** accessible!).
-3. Open **Fireworks**, pick Omega sequence **`4 Center Out`**, select an Aerial/Comet shell, and fire on the chorus.
-4. Bind **Crowd** glowsticks to `sweep_lr` (Left-to-Right cyan/white) so the audience visually matches the stage sweep.
-5. Run `;blackout` after the encore, then click **Restore Original Lighting** if you changed Atmosphere mood presets.
+### Recipe C: Festival Opener with Hoists, Drones, Fireworks & Crowd
 
-### Example 3: Custom Audio-Reactive Node Patch (Step-by-Step)
-
-1. Spawn **`CHOP:audio`** (or **`CHOP:audiospectrum`**) -> reads live playback audio levels.
-2. Wire to **`CHOP:math`** (scale `0..1` -> `0.5..2.0`) and **`CHOP:lag`** (smooth release so visuals do not jitter).
-3. Spawn **`TOP:circle`** (or **`TOP:noise`** / **`TOP:superformula`** via `SOP` + `TOP:render`).
-4. Bind **`radius`** (or `scale`) of the generator to the smoothed `CHOP:lag` channel using **`bindPar`**.
-5. Pipe through **`TOP:hsvadjust`** -> **`TOP:glow`** / **`TOP:bloom`** -> **`COMP:projectionmapper`** (`cylindrical` for curved walls, `stageUnfold` for flat + side wings).
-6. Optionally click **Bake Cache** in `TDRuntime` to compress 60 smooth frames into Zstd+Base64 for zero-lag mobile/low-spec playback.
-
-### Example 4: Troubleshooting "Why No Output?" in 30 Seconds
-
-1. **Check the Live Fixture Sheet badge:**
-   - `PK` = Parked (Unpark it).
-   - `BLK` = Blackout active (run `;blackout` or click Blackout button).
-   - `STM` = Stomped (Clear Stomp to let Effects run again).
-   - `SUP` = Super Playback overriding programmer/effects.
-2. **Check Shutter:** Confirm `shutter = 100` (open).
-3. **Check `use/` Path:** Confirm the model has `use/lamp/light` (or `use/pixels/1/*`) matching `FixtureSpecs.luau`.
-4. **Check Output Window:** Look for `Requester does not have permission for Asset` (private Audio ID or Restricted third-party Mesh/Texture).
-5. **Check Reducer:** Toggle Reducer off temporarily in **About** if a dense pixel bar looks unlit.
+1. Lower truss group slightly in **Hoist** (`Lower` -> check `Home`).
+2. In **Drones**, click **Launch Grid**, morph between formations (`morphTo`), keep **Return Home** and **Emergency Cut** handy.
+3. In **Fireworks**, pick Omega sequence **`4 Center Out`**, fire a chorus barrage.
+4. Set **Crowd** glowsticks to `sweep_lr` (cyan/white) to sweep the whole audience left-to-right.
+5. Finish with `;blackout`, click **Restore Original Lighting**, and press **Save**.
 
 ---
 
-## 16. Known Code Gaps & Release Notes (v1.0.0)
+## 18. Troubleshooting ("Why Is There No Output?")
 
-Honest list of minor gaps identified directly from the v1.0.0 source:
-
-1. **`;lockserver` / `;unlockserver`:** Forwarded by `SecurityAndCommands.luau` line 203, but `ServerHost.luau` does not currently implement handlers for those two commands.
-2. **`Rig.security` Laser Raycast Exclusion:** `Fixtures.luau` does not yet explicitly add `Rig.security` invisible walls to laser `RaycastParams` exclusions.
-3. **`Settings.luau` `LocaleCode` Type Alias:** Line 37 lists 5 codes (`en`, `es`, `fr`, `de`, `pt`), while `Locale.luau` supports 11 (`en`, `es`, `ru`, `hi`, `ro`, `zh`, `pt`, `de`, `tr`, `id`, `nl`).
-4. **Display Projection Mapper Modes:** Ships with 5 modes (`stageUnfold`, `spatialSlice`, `cylindrical`, `perWall`, `fitEach`).
-5. **Bundled Binary Assets:** Binary Roblox instances (3D models, textures, and the 136 tiny `Core/OmegaFX/Effects` preset modules) live inside the distributed Roblox model rather than this git repo.
-6. **External Asset Privacy:** In Roblox Studio, third-party meshes/audio uploaded under accounts with Asset Privacy set to Restricted cannot load for other creators unless their owners set them to **Open Use**.
+| Symptom | Fast Check | Fix |
+| :--- | :--- | :--- |
+| Fixture stuck dark or won't move | Open **Live Fixture Sheet** | Check badge: `PK` (Unpark), `BLK` (`;blackout`), `STM` (Clear Stomp), `SUP` (Super PB owning it) |
+| Dim is `100` but beam stays off | Check `shutter` encoder | Set `shutter = 100` (Open) |
+| Dense pixel bar looks unlit | Check `Reducer` in **About** | Toggle Reducer off briefly to inspect direct `SpotLight`s |
+| No music playing | Check Studio **Output** | Look for `Requester does not have permission for Asset` (use owned/public Audio ID) |
+| Mesh invisible for other players | Check **Asset Privacy** | Owner must set uploaded meshes to **Open Use** in Studio Asset Manager |
+| Showfile doesn't persist in Studio | Check Game Settings | Enable **Studio Access to API Services** and keep key `<= 50` chars, payload `< 4 MB` |
+| Camera stuck after Watch | Press `Esc` or reset avatar | `CamsEngine` listens to `CharacterAdded` and restores `CurrentCamera` |
 
 ---
 
-## 17. Appendix A: Complete 513-Operator Node Reference (`TDEngine`)
+## 19. Known Code Gaps & Release Notes (v1.0.0)
 
-Every registered operator across all 7 families extracted directly from `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/`. Note: `TDOperatorRegistry.luau` registers **513** total operators (`COMP` 35, `TOP` 114, `CHOP` 105, `SOP` 107, `POP` 96, `DAT` 43, `MAT` 13).
-
-#### COMP (35 operators)
-
-| Operator | Default Parameters (faders / sliders / inputs) | Source Module |
-| :--- | :--- | :--- |
-| `actor` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `ambientlight` | `color = {0.2, 0.2, 0.25}, brightness = 1` | `TDEngine/TDCOMP.luau` |
-| `animation` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `annotate` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `base` | `subNetwork = nil, outputSlot = 'out1'` | `TDEngine/TDCOMP.luau` |
-| `blend` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `bone` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `bulletsolver` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `button` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `camera` | `tx = 0, ty = 10, tz = 30, lookX = 0, lookY = 8, lookZ = 0, fov = 55` | `TDEngine/TDCOMP.luau` |
-| `camerablend` | `blend = 0.5` | `TDEngine/TDCOMP.luau` |
-| `constraint` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `container` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `environmentlight` | `color = {1, 1, 1}, brightness = 1` | `TDEngine/TDCOMP.luau` |
-| `field` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `flowEmitter` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `force` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `geometry` | `tx = 0, ty = 8, tz = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1` | `TDEngine/TDCOMP.luau` |
-| `geotext` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `glsl` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `handle` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `impulseforce` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `light` | `type = 'spot', color = {1, 1, 1}, brightness = 4, range = 60, angle = 45` | `TDEngine/TDCOMP.luau` |
-| `list` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `null` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `opviewer` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `parameter` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `projectionmapper` | `displays = {}, mode = 'stageUnfold'` | `TDEngine/TDCOMP.luau` |
-| `replicator` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `select` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `slider` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `table` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `text` | `value = 0` | `TDEngine/TDCOMP.luau` |
-| `time` | `bpm = 120, play = true, reset = false` | `TDEngine/TDCOMP.luau` |
-| `widget` | `value = 0` | `TDEngine/TDCOMP.luau` |
-
-#### TOP (114 operators)
-
-| Operator | Default Parameters (faders / sliders / inputs) | Source Module |
-| :--- | :--- | :--- |
-| `add` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `analyze` | `operation = 'average'` | `TDEngine/top/TOPColor.luau` |
-| `antialias` | (passthrough / no params) | `TDEngine/top/TOPFilters.luau` |
-| `bloom` | `threshold = 0.45, radius = 3, inputLevel = 1.0, bloomIntensity = 0.85, glowIntensity = 0.25, glowColor = {1, 0.85, 1}` | `TDEngine/top/TOPFilters.luau` |
-| `blur` | `size = 3` | `TDEngine/top/TOPFilters.luau` |
-| `cache` | `cacheSize = 16, outputIndex = 0` | `TDEngine/top/TOPFilters.luau` |
-| `cacheselect` | `cacheOp = nil, index = 4` | `TDEngine/top/TOPFilters.luau` |
-| `cartesiantopolar` | `mode = 'cartesianToPolar'` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `changecolor` | `fromColor={1,0,0}, toColor={0,1,1}, tolerance=0.25` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `changetocolor` | `fromColor={1,0,0},toColor={0,1,1},tolerance=0.25` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `channelmix` | `rr=1,rg=0,rb=0,gr=0,gg=1,gb=0,br=0,bg=0,bb=1` | `TDEngine/top/TOPColor.luau` |
-| `checker` | `cols = 8, rows = 8, colorA = {1, 1, 1, 1}, colorB = {0, 0, 0, 1}` | `TDEngine/top/TOPGenerators.luau` |
-| `chopto` | `gain = 1.0` | `TDEngine/top/TOPGenerators.luau` |
-| `chromakey` | `keyHue = 0.33, hueRange = 0.12, minSat = 0.25, minVal = 0.2, softness = 0.08` | `TDEngine/top/TOPColor.luau` |
-| `circle` | `cx = 0.5, cy = 0.5, rx = 0.3, ry = 0.3, softness = 0.03, borderWidth = 0, fillColor = {1, 1, 1, 1}, bgColor = {0, 0, 0, 0}` | `TDEngine/top/TOPGenerators.luau` |
-| `colorthreshold` | `threshold=0.5,softness=0.05` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `composite` | `operand = 'over', opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `constant` | `r = 0, g = 0, b = 0, a = 1` | `TDEngine/top/TOPGenerators.luau` |
-| `convolve` | `kernel={0,-1,0,-1,5,-1,0,-1,0},divisor=1,bias=0` | `TDEngine/top/TOPFilters.luau` |
-| `cornerpin` | `tl={0,0}, tr={1,0}, bl={0,1}, br={1,1}, extend='zero'` | `TDEngine/top/TOPTransform.luau` |
-| `crop` | `left=0, right=1, bottom=0, top=1` | `TDEngine/top/TOPTransform.luau` |
-| `cross` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `cubemap` | (passthrough / no params) | `TDEngine/top/TOPGenerators.luau` |
-| `dent` | `widthMin=0, widthMax=0.7, cx=0, cy=0` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `depth` | (passthrough / no params) | `TDEngine/top/TOPFilters.luau` |
-| `difference` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `dilate` | `radius = 1, erode = false` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `displace` | `weightX = 0.15, weightY = 0.15, extend = 'repeat'` | `TDEngine/top/TOPTransform.luau` |
-| `edge` | `strength = 2.0` | `TDEngine/top/TOPFilters.luau` |
-| `emboss` | `strength = 1.5` | `TDEngine/top/TOPFilters.luau` |
-| `feedback` | `targetOp = nil, pulseReset = false` | `TDEngine/top/TOPFilters.luau` |
-| `feedbackedge` | `strength=2` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `fit` | (passthrough / no params) | `TDEngine/top/TOPTransform.luau` |
-| `flip` | `flipX = true, flipY = false` | `TDEngine/top/TOPTransform.luau` |
-| `flow` | `viscosity = 0.025, scale = 3.5, speed = 0.6` | `TDEngine/top/TOPFilters.luau` |
-| `function` | `func = 'sin', exponent = 2.0` | `TDEngine/top/TOPColor.luau` |
-| `glsl` | `shader = nil` | `TDEngine/top/TOPFilters.luau` |
-| `glslmulti` | `shader = nil` | `TDEngine/top/TOPFilters.luau` |
-| `hsvadjust` | `hueoffset = 0, satmult = 1, valmult = 1` | `TDEngine/top/TOPColor.luau` |
-| `hsvblur` | `size=3` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `hsvtorgb` | (passthrough / no params) | `TDEngine/top/TOPColor.luau` |
-| `importselect` | (passthrough / no params) | `TDEngine/top/TOPComposite.luau` |
-| `in` | (passthrough / no params) | `TDEngine/top/TOPComposite.luau` |
-| `inside` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `julia` | `cx = 0, cy = 0, scale = 1.0, iter = 18, cr = -0.72, ci = 0.27015` | `TDEngine/top/TOPGenerators.luau` |
-| `layer` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `layermix` | `opacity = 0.5` | `TDEngine/top/TOPComposite.luau` |
-| `layout` | `align = 'grid'` | `TDEngine/top/TOPComposite.luau` |
-| `lensdistort` | `k1 = 0.35, k2 = 0, extend = 'zero'` | `TDEngine/top/TOPTransform.luau` |
-| `level` | `blacklevel = 0, brightness = 1, gamma = 1, contrast = 1, invert = 0, opacity = 1` | `TDEngine/top/TOPColor.luau` |
-| `lighttunnel` | `radius = 0.45, cx = 0, cy = 0` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `limit` | `type = 'clamp', min = 0, max = 1, quantize = 0` | `TDEngine/top/TOPColor.luau` |
-| `lookup` | `useLuma = true` | `TDEngine/top/TOPColor.luau` |
-| `lumablur` | `maxSize = 5` | `TDEngine/top/TOPFilters.luau` |
-| `lumalevel` | `brightness = 1, contrast = 1, gamma = 1` | `TDEngine/top/TOPColor.luau` |
-| `mandelbrot` | `cx = 0.5, cy = 0, scale = 0.35, iter = 20` | `TDEngine/top/TOPGenerators.luau` |
-| `math` | `preAdd = 0, mult = 1, postAdd = 0` | `TDEngine/top/TOPColor.luau` |
-| `matte` | `channel = 'luma'` | `TDEngine/top/TOPComposite.luau` |
-| `mirror` | `axis = 'both'` | `TDEngine/top/TOPTransform.luau` |
-| `monochrome` | `rWeight = 0.2989, gWeight = 0.5870, bWeight = 0.1140` | `TDEngine/top/TOPColor.luau` |
-| `moviefilein` | `frames = nil, fps = 24, loop = true, speed = 1.0` | `TDEngine/top/TOPGenerators.luau` |
-| `multiply` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `noise` | `type = 'simplex', period = 4.0, harmonics = 3, harmonicSpread = 2.0, harmonicGain = 0.5, exponent = 1.0, amp = 0.5, offset = 0....` | `TDEngine/top/TOPGenerators.luau` |
-| `normalmap` | `strength = 3` | `TDEngine/top/TOPFilters.luau` |
-| `null` | (passthrough / no params) | `TDEngine/top/TOPComposite.luau` |
-| `opencolorio` | `mode = 'aces'` | `TDEngine/top/TOPColor.luau` |
-| `opviewer` | (passthrough / no params) | `TDEngine/top/TOPComposite.luau` |
-| `out` | (passthrough / no params) | `TDEngine/top/TOPComposite.luau` |
-| `outside` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `over` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `pack` | (passthrough / no params) | `TDEngine/top/TOPComposite.luau` |
-| `pixelate` | `pixelSize = 6` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `pixelrelocator` | `weightX=0.2,weightY=0.2` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `pointfilein` | (passthrough / no params) | `TDEngine/top/TOPGenerators.luau` |
-| `pointfileselect` | (passthrough / no params) | `TDEngine/top/TOPGenerators.luau` |
-| `pointillize` | `cellSize = 8, dotScale = 0.85` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `pointtransform` | `tx=0,ty=0,tz=0,scale=1` | `TDEngine/top/TOPTransform.luau` |
-| `popto` | `mode = 'color', range = 20` | `TDEngine/top/TOPGenerators.luau` |
-| `prefiltermap` | `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWi...` | `TDEngine/top/TOPTransform.luau` |
-| `projection` | `mode = 'cartesianToPolar'` | `TDEngine/top/TOPTransform.luau` |
-| `projectorblend` | `leftSoft=0.12, rightSoft=0.12, topSoft=0, bottomSoft=0, gamma=1.8` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `radialblur` | `cx = 0.5, cy = 0.5, samples = 8, strength = 0.25` | `TDEngine/top/TOPFilters.luau` |
-| `ramp` | `type = 'horizontal', phase = 0, period = 1, colorA = {0, 0, 0}, colorB = {1, 1, 1}, stops = nil` | `TDEngine/top/TOPGenerators.luau` |
-| `rectangle` | `cx = 0.5, cy = 0.5, sx = 0.5, sy = 0.5, rotate = 0, borderWidth = 0, softness = 0.02, fillColor = {1, 1, 1, 1}, bgColor = {0, 0...` | `TDEngine/top/TOPGenerators.luau` |
-| `remap` | `extend = 'repeat'` | `TDEngine/top/TOPTransform.luau` |
-| `render` | `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWi...` | `TDEngine/top/TOPTransform.luau` |
-| `renderpass` | `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWi...` | `TDEngine/top/TOPTransform.luau` |
-| `renderselect` | `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWi...` | `TDEngine/top/TOPTransform.luau` |
-| `rendersimple` | `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWi...` | `TDEngine/top/TOPTransform.luau` |
-| `reorder` | `r='r',g='g',b='b',a='a'` | `TDEngine/top/TOPColor.luau` |
-| `resolution` | (passthrough / no params) | `TDEngine/top/TOPTransform.luau` |
-| `rgbablur` | `size=3` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `rgbadelay` | `rDelay=0, gDelay=4, bDelay=8, maxFrames=16` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `rgbcontrast` | `rContrast=1.2, gContrast=1.0, bContrast=1.2` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `rgbkey` | `r=0,g=0,b=0,tolerance=0.15,softness=0.05` | `TDEngine/top/TOPColor.luau` |
-| `rgbtohsv` | (passthrough / no params) | `TDEngine/top/TOPColor.luau` |
-| `screen` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `script` | `shader = nil` | `TDEngine/top/TOPFilters.luau` |
-| `select` | `targetOp = nil` | `TDEngine/top/TOPComposite.luau` |
-| `slope` | `strength = 3` | `TDEngine/top/TOPFilters.luau` |
-| `spectrum` | `gain = 2.0` | `TDEngine/top/TOPGenerators.luau` |
-| `ssao` | `strength = 1.5` | `TDEngine/top/TOPFilters.luau` |
-| `stoner` | `tl={0,0},tr={1,0},bl={0,1},br={1,1}` | `TDEngine/top/TOPPaletteFilters.luau` |
-| `subtract` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-| `svg` | `points = {{0.5, 0.15}, {0.85, 0.85}, {0.15, 0.85}}, fillColor = {1, 1, 1, 1}, bgColor = {0, 0, 0, 0}` | `TDEngine/top/TOPGenerators.luau` |
-| `switch` | `index = 1` | `TDEngine/top/TOPComposite.luau` |
-| `text` | `text = 'BLUR', scale = 3, color = {1, 1, 1, 1}, bgColor = {0, 0, 0, 0}` | `TDEngine/top/TOPGenerators.luau` |
-| `texture3d` | (passthrough / no params) | `TDEngine/top/TOPGenerators.luau` |
-| `threshold` | `threshold = 0.5, softness = 0.05` | `TDEngine/top/TOPColor.luau` |
-| `tile` | `repeatX = 2, repeatY = 2, reflectX = false, reflectY = false` | `TDEngine/top/TOPTransform.luau` |
-| `timemachine` | `cacheSize = 12` | `TDEngine/top/TOPFilters.luau` |
-| `tonemap` | `exposure = 1.0` | `TDEngine/top/TOPColor.luau` |
-| `transform` | `tx = 0, ty = 0, rotate = 0, sx = 1, sy = 1, extend = 'zero'` | `TDEngine/top/TOPTransform.luau` |
-| `under` | `opacity = 1.0` | `TDEngine/top/TOPComposite.luau` |
-
-#### CHOP (105 operators)
-
-| Operator | Default Parameters (faders / sliders / inputs) | Source Module |
-| :--- | :--- | :--- |
-| `analyze` | `functionType='average'` | `TDEngine/chop/CHOPMathControl.luau` |
-| `angle` | `mode='degToRad'` | `TDEngine/chop/CHOPMathControl.luau` |
-| `attribute` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `audioanalysis` | `lowGain = 1.8, midGain = 2.2, highGain = 2.6, kickThreshold = 1.35, snareThreshold = 1.45, smooth = 0.18` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `audioanalyzer` | `analyzer = nil, gain = 1.0, bins = 48` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `audiobandeq` | `lowGain=1, midGain=1, highGain=1` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `audiodynamics` | `threshold=0.6, ratio=4, gate=0.02` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `audiofilein` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `audiofilter` | `type = 'lowpass', cutoff = 12, q = 0.707` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `audioparaeq` | `freq=10, q=1.4, gainDb=6` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `audioplay` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `audiorender` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `audiospectrum` | `analyzer = nil, gain = 1.0, bins = 48` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `beat` | `beatsPerBar = 4` | `TDEngine/chop/CHOPGenerators.luau` |
-| `bind` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `blend` | `cross=0.5` | `TDEngine/chop/CHOPRouting.luau` |
-| `bulletsolver` | (passthrough / no params) | `TDEngine/chop/CHOPMathControl.luau` |
-| `clip` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `clipblender` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `clock` | (passthrough / no params) | `TDEngine/chop/CHOPGenerators.luau` |
-| `composite` | `combine='add'` | `TDEngine/chop/CHOPRouting.luau` |
-| `constant` | `channels = {chan1 = 0}` | `TDEngine/chop/CHOPGenerators.luau` |
-| `copy` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `count` | `threshold=0.5, min=0, max=7, loop=true, reset=false` | `TDEngine/chop/CHOPMathControl.luau` |
-| `cross` | `cross=0.5` | `TDEngine/chop/CHOPRouting.luau` |
-| `cycle` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `datto` | `col=1` | `TDEngine/chop/CHOPRouting.luau` |
-| `delay` | `frames=10` | `TDEngine/chop/CHOPMathControl.luau` |
-| `delete` | `channel=''` | `TDEngine/chop/CHOPRouting.luau` |
-| `envelope` | `attack=0.02, release=0.15` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `event` | (passthrough / no params) | `TDEngine/chop/CHOPMathControl.luau` |
-| `expression` | `fn=nil` | `TDEngine/chop/CHOPMathControl.luau` |
-| `extend` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `fan` | `channels=4` | `TDEngine/chop/CHOPMathControl.luau` |
-| `feedback` | `targetOp=nil` | `TDEngine/chop/CHOPMathControl.luau` |
-| `filein` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `filter` | `width=8` | `TDEngine/chop/CHOPMathControl.luau` |
-| `function` | `func='sin', exponent=2` | `TDEngine/chop/CHOPMathControl.luau` |
-| `gesture` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `handle` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `hold` | `threshold=0.5` | `TDEngine/chop/CHOPMathControl.luau` |
-| `importselect` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `in` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `info` | `targetOp=nil` | `TDEngine/chop/CHOPGenerators.luau` |
-| `interpolate` | (passthrough / no params) | `TDEngine/chop/CHOPMathControl.luau` |
-| `inversecurve` | (passthrough / no params) | `TDEngine/chop/CHOPMathControl.luau` |
-| `inversekin` | `l1=5,l2=5` | `TDEngine/chop/CHOPMathControl.luau` |
-| `join` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `keyboardin` | `key='Space'` | `TDEngine/chop/CHOPGenerators.luau` |
-| `keyframe` | `keys={{0,0},{0.5,1},{1,0}}, loop=true` | `TDEngine/chop/CHOPGenerators.luau` |
-| `lag` | `lagUp=0.05, lagDown=0.25` | `TDEngine/chop/CHOPMathControl.luau` |
-| `laser` | `scale=0.1, samples=12` | `TDEngine/chop/CHOPAudioDSP.luau` |
-| `lfo` | `type = 'sin', frequency = 1, phase = 0, amplitude = 1, offset = 0, syncBpm = false, channelName = 'chan1'` | `TDEngine/chop/CHOPGenerators.luau` |
-| `limit` | `type='clamp', min=0, max=1, quantizeStep=0` | `TDEngine/chop/CHOPMathControl.luau` |
-| `logic` | `op='and', threshold=0.5, invert=false` | `TDEngine/chop/CHOPMathControl.luau` |
-| `lookup` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `math` | `preAdd=0, mult=1, postAdd=0, fromMin=0, fromMax=1, toMin=0, toMax=1, useRange=false, combine='add'` | `TDEngine/chop/CHOPMathControl.luau` |
-| `merge` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `mousein` | (passthrough / no params) | `TDEngine/chop/CHOPGenerators.luau` |
-| `mouseout` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `noise` | `period=1, amp=1, offset=0, seed=1, length=1, channelName='chan1'` | `TDEngine/chop/CHOPGenerators.luau` |
-| `null` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `object` | `part=nil` | `TDEngine/chop/CHOPGenerators.luau` |
-| `out` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `override` | (passthrough / no params) | `TDEngine/chop/CHOPMathControl.luau` |
-| `panel` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `parameter` | `targetOp=nil, paramName=''` | `TDEngine/chop/CHOPGenerators.luau` |
-| `pattern` | `type='ramp', length=64, cycles=1, amp=1, offset=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `perform` | (passthrough / no params) | `TDEngine/chop/CHOPGenerators.luau` |
-| `phaser` | `count=16, edge=0.25` | `TDEngine/chop/CHOPGenerators.luau` |
-| `popto` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `pulse` | `value=0, pulse=false` | `TDEngine/chop/CHOPGenerators.luau` |
-| `record` | `active=true,maxFrames=300` | `TDEngine/chop/CHOPRouting.luau` |
-| `rename` | `to='chan1'` | `TDEngine/chop/CHOPRouting.luau` |
-| `renderpick` | `value=0` | `TDEngine/chop/CHOPGenerators.luau` |
-| `reorder` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `replace` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `resample` | `length=32` | `TDEngine/chop/CHOPRouting.luau` |
-| `scan` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `script` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `scurve` | `length=64, steepness=3` | `TDEngine/chop/CHOPGenerators.luau` |
-| `select` | `channel='chan1'` | `TDEngine/chop/CHOPRouting.luau` |
-| `sequencer` | `steps={1,0,0.5,0,1,0,0.8,0.2}, stepBeats=0.5` | `TDEngine/chop/CHOPGenerators.luau` |
-| `shift` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `shuffle` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `slope` | (passthrough / no params) | `TDEngine/chop/CHOPMathControl.luau` |
-| `sopto` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `sort` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `speed` | `min=0, max=360, limitType='loop', reset=false` | `TDEngine/chop/CHOPMathControl.luau` |
-| `splice` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `spring` | `springConst=40, damping=6, mass=1` | `TDEngine/chop/CHOPMathControl.luau` |
-| `stretch` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `switch` | `index=1` | `TDEngine/chop/CHOPRouting.luau` |
-| `timecode` | `fps=30` | `TDEngine/chop/CHOPGenerators.luau` |
-| `timeline` | `start=1, endFrame=600` | `TDEngine/chop/CHOPGenerators.luau` |
-| `timer` | `length=4, cycle=true, running=true, reset=false` | `TDEngine/chop/CHOPGenerators.luau` |
-| `timeslice` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `topto` | `u=0.5,v=0.5,mode='average'` | `TDEngine/chop/CHOPRouting.luau` |
-| `trail` | `length=64` | `TDEngine/chop/CHOPMathControl.luau` |
-| `transform` | `tx=0,ty=0,tz=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1` | `TDEngine/chop/CHOPMathControl.luau` |
-| `transformxyz` | (passthrough / no params) | `TDEngine/chop/CHOPMathControl.luau` |
-| `trigger` | `threshold=0.5, attack=0.04, decay=0.15, sustain=0.4, release=0.3, peak=1` | `TDEngine/chop/CHOPMathControl.luau` |
-| `trim` | `start=1,endIdx=32` | `TDEngine/chop/CHOPRouting.luau` |
-| `warp` | (passthrough / no params) | `TDEngine/chop/CHOPRouting.luau` |
-| `wave` | `type = 'sin', length = 64, period = 1, phase = 0, amp = 1, offset = 0` | `TDEngine/chop/CHOPGenerators.luau` |
-
-#### SOP (107 operators)
-
-| Operator | Default Parameters (faders / sliders / inputs) | Source Module |
-| :--- | :--- | :--- |
-| `add` | `points={{0,0,0}}` | `TDEngine/sop/SOPPrimitives.luau` |
-| `align` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `arm` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `attribute` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `attributecreate` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `basis` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `blend` | `weight=0.5` | `TDEngine/sop/SOPDeformers.luau` |
-| `bonegroup` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `boolean` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `box` | `sx=4,sy=4,sz=4` | `TDEngine/sop/SOPPrimitives.luau` |
-| `bridge` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `cache` | `active=true` | `TDEngine/sop/SOPTopology.luau` |
-| `cap` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `capture` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `captureregion` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `carve` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `chopto` | (passthrough / no params) | `TDEngine/sop/SOPPrimitives.luau` |
-| `circle` | `radius=4,divisions=20` | `TDEngine/sop/SOPPrimitives.luau` |
-| `clay` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `clip` | `originY=0` | `TDEngine/sop/SOPTopology.luau` |
-| `convert` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `copy` | `copies=4,tx=2,ty=0,tz=0,scaleStep=1` | `TDEngine/sop/SOPTopology.luau` |
-| `creep` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `curveclay` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `curvesect` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `datto` | (passthrough / no params) | `TDEngine/sop/SOPPrimitives.luau` |
-| `deform` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `delete` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `divide` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `extrude` | `depth=1` | `TDEngine/sop/SOPTopology.luau` |
-| `facet` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `filein` | `radius=3` | `TDEngine/sop/SOPPrimitives.luau` |
-| `fillet` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `fit` | `targetSize=8` | `TDEngine/sop/SOPTopology.luau` |
-| `font` | `radius=3` | `TDEngine/sop/SOPPrimitives.luau` |
-| `force` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `fractal` | `scale=1` | `TDEngine/sop/SOPDeformers.luau` |
-| `grid` | `sizeX=10,sizeZ=10,rows=14,cols=14` | `TDEngine/sop/SOPPrimitives.luau` |
-| `group` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `hole` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `importselect` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `in` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `inversecurve` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `isosurface` | `radius=3` | `TDEngine/sop/SOPPrimitives.luau` |
-| `join` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `joint` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `lattice` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `limit` | `min=-10,max=10,quantize=0` | `TDEngine/sop/SOPDeformers.luau` |
-| `line` | `p0={-5,0,0},p1={5,0,0},points=16` | `TDEngine/sop/SOPPrimitives.luau` |
-| `linethick` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `lod` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `lsystem` | `generations=3,angle=25,stepLen=1.5,axiom='F',rule='F[+F]F[-F]F'` | `TDEngine/sop/SOPPrimitives.luau` |
-| `magnet` | `cx=0,cy=0,cz=0,radius=6,strength=2` | `TDEngine/sop/SOPDeformers.luau` |
-| `material` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `merge` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `metaball` | `radius=3` | `TDEngine/sop/SOPPrimitives.luau` |
-| `model` | `radius=3` | `TDEngine/sop/SOPPrimitives.luau` |
-| `noise` | `amp=1.2, period=3, tz=0, axis='all'` | `TDEngine/sop/SOPDeformers.luau` |
-| `null` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `objectmerge` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `out` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `particle` | `count=64,gravity=-3,speed=5,life=2.5` | `TDEngine/sop/SOPPrimitives.luau` |
-| `point` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `polyloft` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `polypatch` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `polyreduce` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `polyspline` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `polystitch` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `popto` | (passthrough / no params) | `TDEngine/sop/SOPPrimitives.luau` |
-| `primitive` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `profile` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `project` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `rails` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `raster` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `ray` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `rectangle` | `sx=6,sy=4` | `TDEngine/sop/SOPPrimitives.luau` |
-| `refine` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `resample` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `revolve` | `divisions=18` | `TDEngine/sop/SOPTopology.luau` |
-| `script` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `select` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `sequenceblend` | `weight=0.5` | `TDEngine/sop/SOPDeformers.luau` |
-| `skin` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `sort` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `sphere` | `radius=4,rows=12,cols=18` | `TDEngine/sop/SOPPrimitives.luau` |
-| `spring` | `springConst=25,damping=4` | `TDEngine/sop/SOPDeformers.luau` |
-| `sprinkle` | `count=100` | `TDEngine/sop/SOPTopology.luau` |
-| `sprite` | `radius=3` | `TDEngine/sop/SOPPrimitives.luau` |
-| `stitch` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `subdivide` | `depth=1` | `TDEngine/sop/SOPTopology.luau` |
-| `superformula` | `rows=14,cols=20,scale=4.5,m1=6,m2=6` | `TDEngine/sop/SOPPrimitives.luau` |
-| `superquad` | `rows=14,cols=20,scale=4.5,m1=6,m2=6` | `TDEngine/sop/SOPPrimitives.luau` |
-| `surfsect` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `sweep` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `switch` | `index=1` | `TDEngine/sop/SOPTopology.luau` |
-| `text` | `radius=3` | `TDEngine/sop/SOPPrimitives.luau` |
-| `texture` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `torus` | `majorRadius=4,minorRadius=1.4,rows=14,cols=20` | `TDEngine/sop/SOPPrimitives.luau` |
-| `trace` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `trail` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `transform` | `tx=0,ty=0,tz=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1` | `TDEngine/sop/SOPDeformers.luau` |
-| `trim` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `tristrip` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-| `tube` | `radius1=2,radius2=2,height=8,cols=18,rows=8` | `TDEngine/sop/SOPPrimitives.luau` |
-| `twist` | `strength=35` | `TDEngine/sop/SOPDeformers.luau` |
-| `vertex` | (passthrough / no params) | `TDEngine/sop/SOPDeformers.luau` |
-| `wireframe` | (passthrough / no params) | `TDEngine/sop/SOPTopology.luau` |
-
-#### POP (96 operators)
-
-| Operator | Default Parameters (faders / sliders / inputs) | Source Module |
-| :--- | :--- | :--- |
-| `accumulate` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `analyze` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `attribute` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `attributecombine` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `attributeconvert` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `blend` | `weight=0.5` | `TDEngine/pop/POPTopology.luau` |
-| `box` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `cache` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `cacheblend` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `cacheselect` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `chopto` | (passthrough / no params) | `TDEngine/pop/POPGenerators.luau` |
-| `circle` | `count=48,radius=8` | `TDEngine/pop/POPGenerators.luau` |
-| `connectivity` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `convert` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `copy` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `curve` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `datto` | (passthrough / no params) | `TDEngine/pop/POPGenerators.luau` |
-| `delete` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `dimension` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `extrude` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `facet` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `feedback` | `targetOp=nil` | `TDEngine/pop/POPMathForces.luau` |
-| `field` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `filein` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `forceradial` | `cx=0,cy=0,cz=0,strength=4,vortex=2,radius=20` | `TDEngine/pop/POPMathForces.luau` |
-| `glsl` | `kernel=nil` | `TDEngine/pop/POPTopology.luau` |
-| `glsladvanced` | `kernel=nil` | `TDEngine/pop/POPTopology.luau` |
-| `glslcopy` | `kernel=nil` | `TDEngine/pop/POPTopology.luau` |
-| `glslcreate` | `kernel=nil` | `TDEngine/pop/POPTopology.luau` |
-| `glslselect` | `kernel=nil` | `TDEngine/pop/POPTopology.luau` |
-| `grid` | `nx=12,ny=1,nz=12,sx=24,sy=4,sz=24` | `TDEngine/pop/POPGenerators.luau` |
-| `group` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `histogram` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `importselect` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `in` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `limit` | `min=-15,max=15` | `TDEngine/pop/POPMathForces.luau` |
-| `line` | `count=32,length=20` | `TDEngine/pop/POPGenerators.luau` |
-| `linebreak` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `linedivide` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `linemetrics` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `lineresample` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `linesmooth` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `linethick` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `lookupattribute` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `lookupchannel` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `lookuptexture` | `span=24` | `TDEngine/pop/POPMathForces.luau` |
-| `math` | `mult=1,add=0` | `TDEngine/pop/POPMathForces.luau` |
-| `mathcombine` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `mathmix` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `merge` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `neighbor` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `noise` | `amp=2.5,period=6,speed=0.7` | `TDEngine/pop/POPMathForces.luau` |
-| `normal` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `normalize` | `radius=10` | `TDEngine/pop/POPMathForces.luau` |
-| `null` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `out` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `particle` | `count=120,gravity=-3,drag=0.96,turbulence=3.5,life=3,spread=4,speed=6` | `TDEngine/pop/POPMathForces.luau` |
-| `pattern` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `phaser` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `plane` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `point` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `pointfilein` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `pointgenerator` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `polygonize` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `primitive` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `projection` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `proximity` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `quantize` | `step=1` | `TDEngine/pop/POPMathForces.luau` |
-| `random` | `count=140,spread=16` | `TDEngine/pop/POPGenerators.luau` |
-| `ray` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `rectangle` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `rerange` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `revolve` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `script` | `kernel=nil` | `TDEngine/pop/POPTopology.luau` |
-| `select` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `skin` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `skindeform` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `sopto` | (passthrough / no params) | `TDEngine/pop/POPGenerators.luau` |
-| `sort` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `sphere` | `count=140,radius=10` | `TDEngine/pop/POPGenerators.luau` |
-| `sprinkle` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `subdivide` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `switch` | `index=1` | `TDEngine/pop/POPTopology.luau` |
-| `text` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `texturemap` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `timefilter` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `topology` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `topto` | `stepX=8,stepY=8,widthStuds=24,heightStuds=14,depthAmp=4` | `TDEngine/pop/POPGenerators.luau` |
-| `torus` | `rings=14,segs=14,majorRadius=8,minorRadius=2.5` | `TDEngine/pop/POPGenerators.luau` |
-| `trace` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `trail` | `frames=6` | `TDEngine/pop/POPTopology.luau` |
-| `transform` | `tx=0,ty=0,tz=0,ry=0,scale=1` | `TDEngine/pop/POPMathForces.luau` |
-| `triangulate` | (passthrough / no params) | `TDEngine/pop/POPTopology.luau` |
-| `trig` | (passthrough / no params) | `TDEngine/pop/POPMathForces.luau` |
-| `tube` | `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16` | `TDEngine/pop/POPGenerators.luau` |
-| `twist` | `strength=20` | `TDEngine/pop/POPMathForces.luau` |
-
-#### DAT (43 operators)
-
-| Operator | Default Parameters (faders / sliders / inputs) | Source Module |
-| :--- | :--- | :--- |
-| `chopexecute` | `channel = 'chan1', threshold = 0.5, onOffToOn = nil, onOnToOff = nil, onValueChange = nil` | `TDEngine/TDDAT.luau` |
-| `chopto` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `choptodat` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `clip` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `convert` | `splitChar = ','` | `TDEngine/TDDAT.luau` |
-| `datexecute` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `error` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `evaluate` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `examine` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `execute` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `fifo` | `maxLines = 32` | `TDEngine/TDDAT.luau` |
-| `in` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `info` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `insert` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `json` | `jsonText = '{}'` | `TDEngine/TDDAT.luau` |
-| `keyboardin` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `lookup` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `mediafileinfo` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `merge` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `null` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `opexecute` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `opfind` | `family = ''` | `TDEngine/TDDAT.luau` |
-| `out` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `panelexecute` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `parameter` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `parameterexecute` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `pargroupexecute` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `perform` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `popto` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `renderpick` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `reorder` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `script` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `select` | `rowStart = 1, rowEnd = 100, colStart = 1, colEnd = 100` | `TDEngine/TDDAT.luau` |
-| `sopto` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `sort` | `col = 1, reverse = false, numeric = false` | `TDEngine/TDDAT.luau` |
-| `substitute` | `before = '', after = ''` | `TDEngine/TDDAT.luau` |
-| `switch` | `index = 1` | `TDEngine/TDDAT.luau` |
-| `table` | `rows = {}` | `TDEngine/TDDAT.luau` |
-| `text` | `text = ''` | `TDEngine/TDDAT.luau` |
-| `transpose` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `web` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `webclient` | (passthrough / no params) | `TDEngine/TDDAT.luau` |
-| `xml` | `xmlText = ''` | `TDEngine/TDDAT.luau` |
-
-#### MAT (13 operators)
-
-| Operator | Default Parameters (faders / sliders / inputs) | Source Module |
-| :--- | :--- | :--- |
-| `constant` | `color = {1, 1, 1}, transparency = 0` | `TDEngine/TDMAT.luau` |
-| `depth` | `near = 1, far = 100` | `TDEngine/TDMAT.luau` |
-| `glsl` | `color = {1, 1, 1}` | `TDEngine/TDMAT.luau` |
-| `in` | (passthrough / no params) | `TDEngine/TDMAT.luau` |
-| `line` | `color = {1, 1, 1}, width = 0.25` | `TDEngine/TDMAT.luau` |
-| `null` | (passthrough / no params) | `TDEngine/TDMAT.luau` |
-| `out` | (passthrough / no params) | `TDEngine/TDMAT.luau` |
-| `pbr` | `color = {1, 1, 1}, emissiveColor = {0, 0, 0}, emissiveStrength = 0, transparency = 0, colorMapContent = nil, emissiveMaskConten...` | `TDEngine/TDMAT.luau` |
-| `phong` | `color = {0.8, 0.8, 0.85}, reflectance = 0.25, transparency = 0` | `TDEngine/TDMAT.luau` |
-| `pointsprite` | `color = {1, 1, 1}, size = 0.4` | `TDEngine/TDMAT.luau` |
-| `select` | (passthrough / no params) | `TDEngine/TDMAT.luau` |
-| `switch` | `index = 1` | `TDEngine/TDMAT.luau` |
-| `wireframe` | `color = {0.4, 0.85, 1}, lineThickness = 0.06` | `TDEngine/TDMAT.luau` |
+1. `;lockserver` / `;unlockserver` are forwarded by `SecurityAndCommands.luau` but not yet implemented in `ServerHost.luau`.
+2. `Fixtures.luau` laser raycasts do not yet explicitly exclude `Rig.security` barrier parts.
+3. `Settings.luau` Luau type alias `LocaleCode` lists 5 codes, while `Locale.luau` supports 11.
+4. `COMP:projectionmapper` ships with 5 modes (`stageUnfold`, `spatialSlice`, `cylindrical`, `perWall`, `fitEach`).
+5. Binary Roblox instances (3D models, textures, and the 136 tiny `Core/OmegaFX/Effects` preset modules) remain in the distributed Roblox model rather than this git repo.
+6. Third-party Restricted meshes/audio require their original owners to mark them **Open Use** for other creators to load them.
 
 ---
 
-## 18. Appendix B: Complete 150 Built-in Laser Presets
+## 20. Complete 513-Operator Node Encyclopedia (`TDEngine`)
 
-Extracted directly from `src/Core/LaserPresets/meta.luau` (frame data stored in `Chunk_1.luau`..`Chunk_4.luau`).
+Every single registered operator across all 7 families (`COMP` 35, `TOP` 114, `CHOP` 105, `SOP` 107, `POP` 96, `DAT` 43, `MAT` 13 = **513 total**), extracted directly from the Luau source modules with plain-English purpose, inputs, parameters/clamped ranges, source file, and connection guidance.
+
+### COMP Family (35 Registered Operators)
+
+- **Role:** Scene containers, virtual cameras, stage lights, clocks, and LED projection mapping
+- **Typical Input:** Optional upstream COMP/TOP/SOP/MAT/CHOP inputs depending on operator
+- **Output Type:** Component / Scene / Projection UV Slice Table
+
+#### `COMP:actor`
+- **What it does:** Component Operator (**a ct or**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:ambientlight`
+- **What it does:** Defines constant non-directional fill lighting so shadowed sides of 3D meshes remain subtly visible.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `color` = `{0.2`; `brightness` = `1`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:animation`
+- **What it does:** Component Operator (**a ni ma ti on**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:annotate`
+- **What it does:** Component Operator (**a nn ot at e**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:base`
+- **What it does:** Container node that encapsulates a sub-network and exposes one selected output slot (outputSlot) back to the parent graph. Useful for grouping reusable visual modules into one tidy block.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `subNetwork` = `nil`; `outputSlot` = `'out1'`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:blend`
+- **What it does:** Component Operator (**b le nd**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:bone`
+- **What it does:** Component Operator (**b on e**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:bulletsolver`
+- **What it does:** Component Operator (**b ul le ts ol ve r**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:button`
+- **What it does:** Component Operator (**b ut to n**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:camera`
+- **What it does:** Defines a virtual 3D camera placed at (tx,ty,tz) looking at (lookX,lookY,lookZ) with configurable field of view (ov, clamped 10 to 120 degrees). Drives perspective for TOP:render.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `tx` = `0`; `ty` = `10`; `tz` = `30`; `lookX` = `0`; `lookY` = `8`; `lookZ` = `0`; `fov` = `55` (clamped `10..120`)
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:camerablend`
+- **What it does:** Smoothly interpolates position, orientation (CFrame:Lerp), and FOV between two COMP:camera nodes using lend (0.0 = Camera A, 1.0 = Camera B).
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `blend` = `0.5` (clamped `0..1`)
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:constraint`
+- **What it does:** Component Operator (**c on st ra in t**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:container`
+- **What it does:** Component Operator (**c on ta in er**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:environmentlight`
+- **What it does:** Defines global environment light tint and intensity for 3D rendering passes.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `color` = `{1`; `brightness` = `1`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:field`
+- **What it does:** Component Operator (**f ie ld**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:flowEmitter`
+- **What it does:** Component Operator (**f lo wE mi tt er**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:force`
+- **What it does:** Component Operator (**f or ce**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:geometry`
+- **What it does:** Combines a 3D mesh (SOP input 1) and an optional material (MAT input 2) with full 3D position, rotation, and scale transforms (	x,ty,tz, x,ry,rz, sx,sy,sz) for rendering through TOP:render.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `tx` = `0`; `ty` = `8`; `tz` = `0`; `rx` = `0`; `ry` = `0`; `rz` = `0`; `sx` = `1`; `sy` = `1`; `sz` = `1`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:geotext`
+- **What it does:** Component Operator (**g eo te xt**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:glsl`
+- **What it does:** Component Operator (**g ls l**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:handle`
+- **What it does:** Component Operator (**h an dl e**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:impulseforce`
+- **What it does:** Component Operator (**i mp ul se fo rc e**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:light`
+- **What it does:** Defines a virtual scene light (spot, point, or directional) with RGB color, brightness, range, and cone angle for shading 3D meshes in TOP:render.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `type` = `'spot'`; `color` = `{1`; `brightness` = `4`; `range` = `60`; `angle` = `45`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:list`
+- **What it does:** Component Operator (**l is t**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:null`
+- **What it does:** Component Operator (**n ul l**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:opviewer`
+- **What it does:** Component Operator (**o pv ie we r**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:parameter`
+- **What it does:** Component Operator (**p ar am et er**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:projectionmapper`
+- **What it does:** Maps one visual EditableImage across multiple physical Roblox LED panels under Rig.main.display. Reads each panel's SurfaceGui.Face axes, clusters coplanar walls (Dot > 0.88), and outputs exact (u0,v0,u1,v1) crop slices in 5 modes: stageUnfold, spatialSlice, cylindrical, perWall, and itEach.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `displays` = `{}`; `mode` = `'stageUnfold'`
+- **How to connect:** Wire final `TOP` visual IN -> select target panels from `Rig.main.display` -> choose one of the 5 mapping modes.
+
+#### `COMP:replicator`
+- **What it does:** Component Operator (**r ep li ca to r**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:select`
+- **What it does:** Component Operator (**s el ec t**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:slider`
+- **What it does:** Component Operator (**s li de r**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:table`
+- **What it does:** Component Operator (**t ab le**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:text`
+- **What it does:** Component Operator (**t ex t**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:time`
+- **What it does:** Standalone transport clock emitting elapsed seconds, clamped pm (20 to 300), continuous eat, and fractional eatFrac (0..1).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Parameters / sliders:** `reset` = `false`; `play` = `true`; `bpm` = `120` (clamped `20..300`)
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+#### `COMP:widget`
+- **What it does:** Component Operator (**w id ge t**) coordinating scene hierarchy, transforms, or stage projection.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau`
+- **Default parameters:** `value = 0`
+- **How to connect:** Combine with `TOP:render`, `SOP` meshes, or sub-networks inside the node canvas.
+
+### TOP Family (114 Registered Operators)
+
+- **Role:** 2D procedural generators, color grading, blurs, distortions, composites, and 3D renderers
+- **Typical Input:** 0 to 2+ RGBA Texture buffers (EditableImage-compatible pixel buffers)
+- **Output Type:** RGBA Texture buffer (width x height x 4 bytes)
+
+#### `TOP:add`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:analyze`
+- **What it does:** Per-pixel color grading and palette operator (**a na ly ze**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `operation` = `'average'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:antialias`
+- **What it does:** Spatial image filter (**a nt ia li as**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:bloom`
+- **What it does:** Spatial image filter (**b lo om**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `threshold` = `0.45`; `inputLevel` = `1`; `bloomIntensity` = `0.85`; `glowIntensity` = `0.25`; `glowColor` = `{1`; `radius` = `3`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:blur`
+- **What it does:** Spatial image filter (**b lu r**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `size` = `3`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:cache`
+- **What it does:** Spatial image filter (**c ac he**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `cacheSize` = `16` (clamped `2..60`); `outputIndex` = `0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:cacheselect`
+- **What it does:** Spatial image filter (**c ac he se le ct**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `cacheOp` = `nil`; `index` = `4`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:cartesiantopolar`
+- **What it does:** Stylized stage-visual effect filter (**c ar te si an to po la r**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `mode = 'cartesianToPolar'`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:changecolor`
+- **What it does:** Stylized stage-visual effect filter (**c ha ng ec ol or**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `fromColor` = `{1`; `toColor` = `{0`; `tolerance` = `0.25`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:changetocolor`
+- **What it does:** Stylized stage-visual effect filter (**c ha ng et oc ol or**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `fromColor={1,0,0},toColor={0,1,1},tolerance=0.25`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:channelmix`
+- **What it does:** Per-pixel color grading and palette operator (**c ha nn el mi x**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `rr` = `1`; `rg` = `0`; `rb` = `0`; `gr` = `0`; `gg` = `1`; `gb` = `0`; `br` = `0`; `bg` = `0`; `bb` = `1`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:checker`
+- **What it does:** Procedural 2D texture generator (**c he ck er**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `cols` = `8`; `rows` = `8`; `colorA` = `{1`; `colorB` = `{0`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:chopto`
+- **What it does:** Procedural 2D texture generator (**c ho pt o**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `gain` = `1.0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:chromakey`
+- **What it does:** Per-pixel color grading and palette operator (**c hr om ak ey**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `keyHue` = `0.33`; `hueRange` = `0.12`; `minSat` = `0.25`; `minVal` = `0.2`; `softness` = `0.08`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:circle`
+- **What it does:** Procedural 2D texture generator (**c ir cl e**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `cx` = `0.5`; `cy` = `0.5`; `rx` = `0.3`; `ry` = `0.3`; `softness` = `0.03`; `borderWidth` = `0`; `fillColor` = `{1`; `bgColor` = `{0`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:colorthreshold`
+- **What it does:** Stylized stage-visual effect filter (**c ol or th re sh ol d**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `threshold=0.5,softness=0.05`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:composite`
+- **What it does:** Blends two TOP texture inputs using operand (over, under, dd, multiply, subtract, difference, screen, cross, inside, outside) and opacity (0..1).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `operand = 'over', opacity = 1.0`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:constant`
+- **What it does:** Procedural 2D texture generator (**c on st an t**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `r` = `0`; `g` = `0`; `b` = `0`; `a` = `1`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:convolve`
+- **What it does:** Spatial image filter (**c on vo lv e**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `kernel` = `{0`; `divisor` = `1`; `bias` = `0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:cornerpin`
+- **What it does:** Coordinate / UV / projection operator (**c or ne rp in**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `tl` = `{0`; `tr` = `{1`; `bl` = `{0`; `br` = `{1`; `extend` = `'zero'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:crop`
+- **What it does:** Coordinate / UV / projection operator (**c ro p**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `left` = `0`; `right` = `1`; `bottom` = `0`; `top` = `1`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:cross`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:cubemap`
+- **What it does:** Procedural 2D texture generator (**c ub em ap**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:dent`
+- **What it does:** Stylized stage-visual effect filter (**d en t**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `widthMin` = `0`; `widthMax` = `0.7`; `cx` = `0`; `cy` = `0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:depth`
+- **What it does:** Spatial image filter (**d ep th**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:difference`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:dilate`
+- **What it does:** Stylized stage-visual effect filter (**d il at e**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `radius` = `1` (clamped `1..4`); `erode` = `false`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:displace`
+- **What it does:** Coordinate / UV / projection operator (**d is pl ac e**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `weightX` = `0.15`; `weightY` = `0.15`; `extend` = `'repeat'`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:edge`
+- **What it does:** Spatial image filter (**e dg e**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `strength` = `2`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:emboss`
+- **What it does:** Spatial image filter (**e mb os s**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `strength` = `1.5`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:feedback`
+- **What it does:** Spatial image filter (**f ee db ac k**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `pulseReset` = `false`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:feedbackedge`
+- **What it does:** Stylized stage-visual effect filter (**f ee db ac ke dg e**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `strength=2`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:fit`
+- **What it does:** Coordinate / UV / projection operator (**f it**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:flip`
+- **What it does:** Coordinate / UV / projection operator (**f li p**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `flipX` = `true`; `flipY` = `false`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:flow`
+- **What it does:** Spatial image filter (**f lo w**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `viscosity` = `0.025`; `scale` = `3.5`; `speed` = `0.6`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:function`
+- **What it does:** Per-pixel color grading and palette operator (**f un ct io n**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `func` = `'sin'`; `exponent` = `2`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:glsl`
+- **What it does:** Spatial image filter (**g ls l**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Default parameters:** `shader = nil`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:glslmulti`
+- **What it does:** Spatial image filter (**g ls lm ul ti**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Default parameters:** `shader = nil`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:hsvadjust`
+- **What it does:** Per-pixel color grading and palette operator (**h sv ad ju st**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `hueoffset` = `0`; `satmult` = `1`; `valmult` = `1`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:hsvblur`
+- **What it does:** Stylized stage-visual effect filter (**h sv bl ur**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `size=3`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:hsvtorgb`
+- **What it does:** Per-pixel color grading and palette operator (**h sv to rg b**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:importselect`
+- **What it does:** Multi-input blending/routing operator (**i mp or ts el ec t**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:in`
+- **What it does:** Multi-input blending/routing operator (**i n**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:inside`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:julia`
+- **What it does:** Procedural 2D texture generator (**j ul ia**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `cx` = `0`; `cy` = `0`; `scale` = `1.0`; `iter` = `18` (clamped `4..64`); `cr` = `-0.72`; `ci` = `0.27015`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:layer`
+- **What it does:** Multi-input blending/routing operator (**l ay er**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:layermix`
+- **What it does:** Multi-input blending/routing operator (**l ay er mi x**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 0.5`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:layout`
+- **What it does:** Multi-input blending/routing operator (**l ay ou t**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `align` = `'grid'`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:lensdistort`
+- **What it does:** Coordinate / UV / projection operator (**l en sd is to rt**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `k1` = `0.35`; `k2` = `0`; `extend` = `'zero'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:level`
+- **What it does:** Per-pixel color grading and palette operator (**l ev el**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `blacklevel` = `0`; `brightness` = `1`; `gamma` = `1`; `contrast` = `1`; `invert` = `0`; `opacity` = `1` (clamped `0..1`)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:lighttunnel`
+- **What it does:** Stylized stage-visual effect filter (**l ig ht tu nn el**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `radius` = `0.45`; `cx` = `0`; `cy` = `0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:limit`
+- **What it does:** Per-pixel color grading and palette operator (**l im it**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `type` = `'clamp'`; `min` = `0`; `max` = `1`; `quantize` = `0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:lookup`
+- **What it does:** Per-pixel color grading and palette operator (**l oo ku p**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `useLuma` = `true`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:lumablur`
+- **What it does:** Spatial image filter (**l um ab lu r**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `maxSize` = `5`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:lumalevel`
+- **What it does:** Per-pixel color grading and palette operator (**l um al ev el**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `brightness` = `1`; `contrast` = `1`; `gamma` = `1`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:mandelbrot`
+- **What it does:** Procedural 2D texture generator (**m an de lb ro t**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `cx` = `0.5`; `cy` = `0`; `scale` = `0.35`; `iter` = `20` (clamped `4..64`)
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:math`
+- **What it does:** Per-pixel color grading and palette operator (**m at h**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `preAdd` = `0`; `mult` = `1`; `postAdd` = `0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:matte`
+- **What it does:** Multi-input blending/routing operator (**m at te**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 3 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** `channel` = `'luma'`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:mirror`
+- **What it does:** Coordinate / UV / projection operator (**m ir ro r**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `axis` = `'both'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:monochrome`
+- **What it does:** Per-pixel color grading and palette operator (**m on oc hr om e**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `rWeight` = `0.2989`; `gWeight` = `0.5870`; `bWeight` = `0.1140`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:moviefilein`
+- **What it does:** Procedural 2D texture generator (**m ov ie fi le in**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `frames` = `nil`; `fps` = `24`; `speed` = `1.0`; `loop` = `true`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:multiply`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:noise`
+- **What it does:** Procedural 2D texture generator (**n oi se**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `type` = `'simplex'`; `period` = `4.0`; `harmonics` = `3` (clamped `1..6`); `harmonicSpread` = `2.0`; `harmonicGain` = `0.5`; `exponent` = `1.0`; `amp` = `0.5`; `offset` = `0.5`; `tx` = `0`; `ty` = `0`; `tz` = `ctx.time * 0.4`; `seed` = `1`; `monochrome` = `true`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:normalmap`
+- **What it does:** Spatial image filter (**n or ma lm ap**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Default parameters:** `strength = 3`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:null`
+- **What it does:** Multi-input blending/routing operator (**n ul l**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:opencolorio`
+- **What it does:** Per-pixel color grading and palette operator (**o pe nc ol or io**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `mode` = `'aces'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:opviewer`
+- **What it does:** Multi-input blending/routing operator (**o pv ie we r**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:out`
+- **What it does:** Multi-input blending/routing operator (**o ut**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:outside`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:over`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:pack`
+- **What it does:** Multi-input blending/routing operator (**p ac k**) that combines or routes connected texture streams into a single RGBA output buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:pixelate`
+- **What it does:** Stylized stage-visual effect filter (**p ix el at e**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `pixelSize` = `6`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:pixelrelocator`
+- **What it does:** Stylized stage-visual effect filter (**p ix el re lo ca to r**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `weightX=0.2,weightY=0.2`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:pointfilein`
+- **What it does:** Procedural 2D texture generator (**p oi nt fi le in**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:pointfileselect`
+- **What it does:** Procedural 2D texture generator (**p oi nt fi le se le ct**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:pointillize`
+- **What it does:** Stylized stage-visual effect filter (**p oi nt il li ze**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `cellSize` = `8`; `dotScale` = `0.85`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:pointtransform`
+- **What it does:** Coordinate / UV / projection operator (**p oi nt tr an sf or m**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `camDist` = `15`; `fov` = `56` (clamped `20..110`); `tx` = `0`; `ty` = `0`; `tz` = `0`; `scale` = `1.0`; `ry` = `0`; `rotSpeedY` = `28`; `rx` = `18`; `rotSpeedX` = `14`; `style` = `'shadedWire'`; `hue` = `195`; `hueShift` = `18`; `pointSize` = `2.8` (clamped `1.0..8.0`)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:popto`
+- **What it does:** Procedural 2D texture generator (**p op to**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `mode` = `'color'`; `range` = `20`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:prefiltermap`
+- **What it does:** Alias / passthrough operator in `top/TOPTransform.luau` that routes through `TOP:render` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Default parameters:** `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWire', hue = 195, hueShift = 18, pointSize = 2.8`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:projection`
+- **What it does:** Coordinate / UV / projection operator (**p ro je ct io n**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `mode` = `'cartesianToPolar'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:projectorblend`
+- **What it does:** Stylized stage-visual effect filter (**p ro je ct or bl en d**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `leftSoft` = `0.12`; `rightSoft` = `0.12`; `topSoft` = `0`; `bottomSoft` = `0`; `gamma` = `1.8`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:radialblur`
+- **What it does:** Spatial image filter (**r ad ia lb lu r**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `cx` = `0.5`; `cy` = `0.5`; `samples` = `8` (clamped `2..16`); `strength` = `0.25`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:ramp`
+- **What it does:** Procedural 2D texture generator (**r am p**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `type` = `'horizontal'`; `phase` = `0`; `period` = `1`; `colorA` = `{0`; `colorB` = `{1`; `stops` = `nil`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:rectangle`
+- **What it does:** Procedural 2D texture generator (**r ec ta ng le**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `cx` = `0.5`; `cy` = `0.5`; `sx` = `0.5`; `sy` = `0.5`; `rotate` = `0`; `borderWidth` = `0`; `softness` = `0.02`; `fillColor` = `{1`; `bgColor` = `{0`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:remap`
+- **What it does:** Coordinate / UV / projection operator (**r em ap**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `extend` = `'repeat'`; `width` = `ctx.width`; `height` = `ctx.height`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:render`
+- **What it does:** Software 3D rasterizer that projects connected SOP meshes and/or POP point clouds into a 2D RGBA TOP buffer with orbiting camera (camDist, ov, otSpeedX, otSpeedY, style such as shadedWire, hue, hueShift, pointSize).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Default parameters:** `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWire', hue = 195, hueShift = 18, pointSize = 2.8`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:renderpass`
+- **What it does:** Alias / passthrough operator in `top/TOPTransform.luau` that routes through `TOP:render` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Default parameters:** `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWire', hue = 195, hueShift = 18, pointSize = 2.8`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:renderselect`
+- **What it does:** Alias / passthrough operator in `top/TOPTransform.luau` that routes through `TOP:render` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Default parameters:** `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWire', hue = 195, hueShift = 18, pointSize = 2.8`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:rendersimple`
+- **What it does:** Alias / passthrough operator in `top/TOPTransform.luau` that routes through `TOP:render` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Default parameters:** `camDist = 14, fov = 56, scale = 1.0, tx = 0, ty = 0, tz = 0, rx = 18, ry = 0, rotSpeedY = 28, rotSpeedX = 14, style = 'shadedWire', hue = 195, hueShift = 18, pointSize = 2.8`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:reorder`
+- **What it does:** Per-pixel color grading and palette operator (**r eo rd er**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `r` = `'r'`; `g` = `'g'`; `b` = `'b'`; `a` = `'a'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:resolution`
+- **What it does:** Coordinate / UV / projection operator (**r es ol ut io n**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:rgbablur`
+- **What it does:** Stylized stage-visual effect filter (**r gb ab lu r**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `size=3`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:rgbadelay`
+- **What it does:** Stylized stage-visual effect filter (**r gb ad el ay**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `maxFrames` = `16` (clamped `2..32`); `rDelay` = `0`; `gDelay` = `4`; `bDelay` = `8`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:rgbcontrast`
+- **What it does:** Stylized stage-visual effect filter (**r gb co nt ra st**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Parameters / sliders:** `rContrast` = `1.2`; `gContrast` = `1`; `bContrast` = `1.2`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:rgbkey`
+- **What it does:** Per-pixel color grading and palette operator (**r gb ke y**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `r` = `0`; `g` = `0`; `b` = `0`; `tolerance` = `0.15`; `softness` = `0.05`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:rgbtohsv`
+- **What it does:** Per-pixel color grading and palette operator (**r gb to hs v**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:screen`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:script`
+- **What it does:** Spatial image filter (**s cr ip t**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Default parameters:** `shader = nil`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:select`
+- **What it does:** References and pulls the texture output of any other node by name (	argetOp) without drawing a long wire across the canvas.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** `targetOp` = `nil`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:slope`
+- **What it does:** Spatial image filter (**s lo pe**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Default parameters:** `strength = 3`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:spectrum`
+- **What it does:** Procedural 2D texture generator (**s pe ct ru m**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `gain` = `2.0`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:ssao`
+- **What it does:** Spatial image filter (**s sa o**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Default parameters:** `strength = 1.5`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:stoner`
+- **What it does:** Stylized stage-visual effect filter (**s to ne r**) optimized for bold LED wall aesthetics, colorization, and beat-reactive motion.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau`
+- **Default parameters:** `tl={0,0},tr={1,0},bl={0,1},br={1,1}`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:subtract`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:svg`
+- **What it does:** Procedural 2D texture generator (**s vg**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `points` = `{{0.5`; `fillColor` = `{1`; `bgColor` = `{0`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:switch`
+- **What it does:** Selects one of multiple connected TOP inputs using 1-based integer index.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Parameters / sliders:** `index` = `1`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:text`
+- **What it does:** Procedural 2D texture generator (**t ex t**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** `width` = `ctx.width`; `height` = `ctx.height`; `bgColor` = `{0`; `text` = `'BLUR'`; `scale` = `3`; `color` = `{1`
+- **How to connect:** Plug OUT -> `TOP:hsvadjust`, `TOP:glow`, `TOP:composite`, or directly into `COMP:projectionmapper`.
+
+#### `TOP:texture3d`
+- **What it does:** Procedural 2D texture generator (**t ex tu re3d**) that synthesizes a fresh width x height RGBA frame every cook using time/beat phase and its parameters.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:threshold`
+- **What it does:** Per-pixel color grading and palette operator (**t hr es ho ld**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `threshold` = `0.5`; `softness` = `0.05`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:tile`
+- **What it does:** Coordinate / UV / projection operator (**t il e**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `repeatX` = `2`; `repeatY` = `2`; `reflectX` = `false`; `reflectY` = `false`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:timemachine`
+- **What it does:** Spatial image filter (**t im em ac hi ne**) applied across neighboring pixels (such as blur, edge, sharpen, glow, or kernel convolution) on input texture 1.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau`
+- **Parameters / sliders:** `cacheSize` = `12` (clamped `2..32`); `width` = `ctx.width`; `height` = `ctx.height`; `shader` = `nil`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+#### `TOP:tonemap`
+- **What it does:** Per-pixel color grading and palette operator (**t on em ap**) that reads input texture 1, transforms every pixel's RGB/HSV/luminance channels, and outputs the graded RGBA texture buffer.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau`
+- **Parameters / sliders:** `exposure` = `1`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:transform`
+- **What it does:** Coordinate / UV / projection operator (**t ra ns fo rm**) that transforms, warps, mirrors, tiles, or renders pixels in 2D or 3D space.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau`
+- **Parameters / sliders:** `tx` = `0`; `ty` = `0`; `rotate` = `0`; `sx` = `1`; `sy` = `1`; `extend` = `'zero'`
+- **How to connect:** Plug upstream `TOP` IN -> modulate any parameter with a `CHOP` -> OUT into next `TOP` or `COMP:projectionmapper`.
+
+#### `TOP:under`
+- **What it does:** Alias / passthrough operator in `top/TOPComposite.luau` that routes through `TOP:composite (blend mode)` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau`
+- **Default parameters:** `opacity = 1.0`
+- **How to connect:** Plug 2 `TOP` streams IN (A & B) -> OUT into another filter, `TOP:transform`, or `COMP:projectionmapper`.
+
+### CHOP Family (105 Registered Operators)
+
+- **Role:** Audio DSP, LFOs, math, filters, beat clocks, sequencing, and live parameter modulation
+- **Typical Input:** 0 to 2+ Channel dictionaries ({ chanName = number | {samples} })
+- **Output Type:** Channel dictionary (numbers or sample arrays at sample rate)
+
+#### `CHOP:analyze`
+- **What it does:** Math/control-shaping operator (**a na ly ze**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `functionType` = `'average'`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:angle`
+- **What it does:** Math/control-shaping operator (**a ng le**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `mode` = `'degToRad'`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:attribute`
+- **What it does:** Channel routing/selection operator (**a tt ri bu te**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audioanalysis`
+- **What it does:** Audio digital signal processing node (**a ud io an al ys is**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `lowGain` = `1.8` (clamped `0..1`); `midGain` = `2.2` (clamped `0..1`); `highGain` = `2.6` (clamped `0..1`); `kickThreshold` = `1.35`; `snareThreshold` = `1.45`; `smooth` = `0.18`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audioanalyzer`
+- **What it does:** Audio digital signal processing node (**a ud io an al yz er**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `analyzer` = `nil`; `gain` = `1.0`; `bins` = `48` (clamped `8..256`)
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:audiobandeq`
+- **What it does:** Audio digital signal processing node (**a ud io ba nd eq**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `lowGain` = `1`; `midGain` = `1`; `highGain` = `1`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audiodynamics`
+- **What it does:** Audio digital signal processing node (**a ud io dy na mi cs**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `threshold` = `0.6`; `ratio` = `4`; `gate` = `0.02`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audiofilein`
+- **What it does:** Signal generator (**a ud io fi le in**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audiofilter`
+- **What it does:** Audio digital signal processing node (**a ud io fi lt er**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `type` = `'lowpass'`; `cutoff` = `12`; `q` = `0.707`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audioparaeq`
+- **What it does:** Audio digital signal processing node (**a ud io pa ra eq**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `freq` = `10`; `q` = `1.4`; `gainDb` = `6`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audioplay`
+- **What it does:** Signal generator (**a ud io pl ay**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audiorender`
+- **What it does:** Signal generator (**a ud io re nd er**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:audiospectrum`
+- **What it does:** Audio digital signal processing node (**a ud io sp ec tr um**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Default parameters:** `analyzer = nil, gain = 1.0, bins = 48`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:beat`
+- **What it does:** Reads the live network beat clock and outputs pm, current bar beat (1..beatsPerBar), amp (0..1 sawtooth inside the current beat), ar, and a 1-frame pulse trigger on every beat boundary.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `beatsPerBar` = `4`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:bind`
+- **What it does:** Channel routing/selection operator (**b in d**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:blend`
+- **What it does:** Channel routing/selection operator (**b le nd**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Default parameters:** `cross=0.5`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:bulletsolver`
+- **What it does:** Math/control-shaping operator (**b ul le ts ol ve r**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:clip`
+- **What it does:** Signal generator (**c li p**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:clipblender`
+- **What it does:** Signal generator (**c li pb le nd er**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:clock`
+- **What it does:** Outputs live timing metrics: seconds, rame, dt, and continuous eat.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:composite`
+- **What it does:** Channel routing/selection operator (**c om po si te**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Default parameters:** `combine='add'`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:constant`
+- **What it does:** Outputs fixed constant numeric channels defined in channels (default chan1 = 0). Ideal as a base offset, test value, or reference line.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `channels` = `{chan1 = 0}`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:copy`
+- **What it does:** Channel routing/selection operator (**c op y**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:count`
+- **What it does:** Math/control-shaping operator (**c ou nt**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `reset` = `false`; `min` = `0`; `threshold` = `0.5`; `max` = `7`; `loop` = `true`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:cross`
+- **What it does:** Channel routing/selection operator (**c ro ss**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `cross` = `0.5` (clamped `0..1`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:cycle`
+- **What it does:** Channel routing/selection operator (**c yc le**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:datto`
+- **What it does:** Channel routing/selection operator (**d at to**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `col` = `1`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:delay`
+- **What it does:** Math/control-shaping operator (**d el ay**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `frames` = `10` (clamped `1..180`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:delete`
+- **What it does:** Channel routing/selection operator (**d el et e**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `channel` = `''`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:envelope`
+- **What it does:** Audio digital signal processing node (**e nv el op e**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `attack` = `0.02`; `release` = `0.15`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:event`
+- **What it does:** Math/control-shaping operator (**e ve nt**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:expression`
+- **What it does:** Math/control-shaping operator (**e xp re ss io n**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `fn` = `nil`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:extend`
+- **What it does:** Channel routing/selection operator (**e xt en d**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:fan`
+- **What it does:** Math/control-shaping operator (**f an**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `channels` = `4` (clamped `1..32`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:feedback`
+- **What it does:** Math/control-shaping operator (**f ee db ac k**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Default parameters:** `targetOp=nil`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:filein`
+- **What it does:** Signal generator (**f il ei n**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:filter`
+- **What it does:** Math/control-shaping operator (**f il te r**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `width` = `8` (clamped `1..64`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:function`
+- **What it does:** Math/control-shaping operator (**f un ct io n**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `func` = `'sin'`; `exponent` = `2`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:gesture`
+- **What it does:** Signal generator (**g es tu re**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:handle`
+- **What it does:** Signal generator (**h an dl e**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:hold`
+- **What it does:** Math/control-shaping operator (**h ol d**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `threshold` = `0.5`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:importselect`
+- **What it does:** Channel routing/selection operator (**i mp or ts el ec t**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:in`
+- **What it does:** Channel routing/selection operator (**i n**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:info`
+- **What it does:** Inspects another node (	argetOp) and exposes its cook_frame and cook_time_ms for diagnostics or profiling.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `targetOp` = `nil`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:interpolate`
+- **What it does:** Math/control-shaping operator (**i nt er po la te**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:inversecurve`
+- **What it does:** Math/control-shaping operator (**i nv er se cu rv e**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:inversekin`
+- **What it does:** Math/control-shaping operator (**i nv er se ki n**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `l1` = `5`; `l2` = `5`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:join`
+- **What it does:** Channel routing/selection operator (**j oi n**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:keyboardin`
+- **What it does:** Polls UserInputService:IsKeyDown for key (default Space), outputting 1 while held and   otherwise.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `key` = `'Space'`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:keyframe`
+- **What it does:** Evaluates a piecewise-linear animation curve defined by [time, value] pairs in keys, looping modulo the final key time when loop = true.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `keys` = `{{0`; `loop` = `true`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:lag`
+- **What it does:** Math/control-shaping operator (**l ag**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `lagUp` = `0.05`; `lagDown` = `0.25`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:laser`
+- **What it does:** Audio digital signal processing node (**l as er**) that analyzes, filters, compresses, splits into bands, or modifies live audio/envelope channels for lighting and visual reactivity.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau`
+- **Parameters / sliders:** `samples` = `12` (clamped `2..128`); `scale` = `0.1`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:lfo`
+- **What it does:** Low-Frequency Oscillator generating continuous periodic motion (sin, 	ri, amp, square, pulse, gauss). Supports free Hz timing or BPM lock (syncBpm = true), plus mplitude, offset, and phase. Bind its output channel to any TOP, SOP, POP, or COMP parameter.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `frequency` = `1`; `phase` = `0`; `amplitude` = `1`; `offset` = `0`; `syncBpm` = `false`; `type` = `'sin'`; `channelName` = `'chan1'`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:limit`
+- **What it does:** Math/control-shaping operator (**l im it**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `type` = `'clamp'`; `min` = `0`; `max` = `1`; `quantizeStep` = `0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:logic`
+- **What it does:** Math/control-shaping operator (**l og ic**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `threshold` = `0.5`; `op` = `'and'`; `invert` = `false`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:lookup`
+- **What it does:** Channel routing/selection operator (**l oo ku p**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:math`
+- **What it does:** Math/control-shaping operator (**m at h**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `preAdd` = `0`; `mult` = `1`; `postAdd` = `0`; `useRange` = `false`; `fromMin` = `0`; `fromMax` = `1`; `toMin` = `0`; `toMax` = `1`; `combine` = `'add'`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:merge`
+- **What it does:** Channel routing/selection operator (**m er ge**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:mousein`
+- **What it does:** Outputs current screen cursor coordinates (	x, 	y) and left mouse button state (lselect 0 or 1).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:mouseout`
+- **What it does:** Signal generator (**m ou se ou t**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:noise`
+- **What it does:** Generates smooth Perlin/simplex noise (math.noise) over time (1 sample for parameter modulation, or up to 512 samples for organic spatial curves).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `period` = `1`; `amp` = `1`; `offset` = `0`; `seed` = `1`; `length` = `1` (clamped `1..512`); `channelName` = `'chan1'`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:null`
+- **What it does:** Channel routing/selection operator (**n ul l**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:object`
+- **What it does:** Reads a live Roblox BasePart instance's world position (	x,ty,tz) and Euler rotation in degrees (x,ry,rz).
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `part` = `nil`; `value` = `0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:out`
+- **What it does:** Channel routing/selection operator (**o ut**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:override`
+- **What it does:** Math/control-shaping operator (**o ve rr id e**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:panel`
+- **What it does:** Signal generator (**p an el**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:parameter`
+- **What it does:** Reads a named parameter (paramName) from another node (	argetOp) and outputs it as a CHOP channel.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `targetOp` = `nil`; `paramName` = `''`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:pattern`
+- **What it does:** Wrapper over CHOP:wave that maps cycles to wave period for repeating numeric arrays.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `cycles` = `1`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:perform`
+- **What it does:** Outputs live render performance metrics: ps, frame time msec, and rame count.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:phaser`
+- **What it does:** Creates a staggered chase array across count (1 to 256) fixtures/elements with adjustable ramp edge width (0.01 to 0.99).
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `count` = `16` (clamped `1..256`); `edge` = `0.25` (clamped `0.01..0.99`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:popto`
+- **What it does:** Channel routing/selection operator (**p op to**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:pulse`
+- **What it does:** Outputs a single-frame 1 trigger whenever pulse is fired, otherwise holds alue.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `pulse` = `false`; `value` = `0`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:record`
+- **What it does:** Channel routing/selection operator (**r ec or d**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `active` = `true`; `maxFrames` = `300` (clamped `10..3600`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:rename`
+- **What it does:** Channel routing/selection operator (**r en am e**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `to` = `'chan1'`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:renderpick`
+- **What it does:** Signal generator (**r en de rp ic k**) producing live control channels (numbers or sample arrays) over time or beat phase.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Default parameters:** `value=0`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:reorder`
+- **What it does:** Channel routing/selection operator (**r eo rd er**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:replace`
+- **What it does:** Channel routing/selection operator (**r ep la ce**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:resample`
+- **What it does:** Channel routing/selection operator (**r es am pl e**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `length` = `32` (clamped `2..512`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:scan`
+- **What it does:** Channel routing/selection operator (**s ca n**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:script`
+- **What it does:** Channel routing/selection operator (**s cr ip t**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:scurve`
+- **What it does:** Generates a smooth logistic S-curve lookup table (length 2 to 512) controlled by steepness.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `length` = `64` (clamped `2..512`); `steepness` = `3`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:select`
+- **What it does:** Channel routing/selection operator (**s el ec t**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `channel` = `'chan1'`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:sequencer`
+- **What it does:** Step sequencer cycling through the numeric array steps at stepBeats per step. Outputs current alue and 1-based step index.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `steps` = `{1`; `stepBeats` = `0.5`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:shift`
+- **What it does:** Channel routing/selection operator (**s hi ft**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:shuffle`
+- **What it does:** Channel routing/selection operator (**s hu ff le**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:slope`
+- **What it does:** Math/control-shaping operator (**s lo pe**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:sopto`
+- **What it does:** Channel routing/selection operator (**s op to**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:sort`
+- **What it does:** Channel routing/selection operator (**s or t**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:speed`
+- **What it does:** Math/control-shaping operator (**s pe ed**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `reset` = `false`; `min` = `0`; `max` = `360`; `limitType` = `'loop'`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:splice`
+- **What it does:** Channel routing/selection operator (**s pl ic e**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:spring`
+- **What it does:** Math/control-shaping operator (**s pr in g**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `springConst` = `40`; `damping` = `6`; `mass` = `1`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:stretch`
+- **What it does:** Channel routing/selection operator (**s tr et ch**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:switch`
+- **What it does:** Channel routing/selection operator (**s wi tc h**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `index` = `1`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:timecode`
+- **What it does:** Splits elapsed runtime seconds into hour, minute, second, rame (at ps), and 	otalSeconds.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `fps` = `30`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:timeline`
+- **What it does:** Loops a frame counter between start and endFrame, returning rame, normalized raction (0..1), and seconds.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `start` = `1`; `endFrame` = `600`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:timer`
+- **What it does:** Resettable countdown/elapsed timer supporting length, cycle (loop), unning toggle, and one-shot eset. Emits 	imer_seconds, 	imer_fraction (0..1), and done (0 or 1).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `reset` = `false`; `length` = `4`; `running` = `true`; `cycle` = `true`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:timeslice`
+- **What it does:** Channel routing/selection operator (**t im es li ce**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:topto`
+- **What it does:** Channel routing/selection operator (**t op to**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `mode` = `'average'`; `v` = `0.5`; `u` = `0.5`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:trail`
+- **What it does:** Math/control-shaping operator (**t ra il**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `length` = `64` (clamped `2..512`)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:transform`
+- **What it does:** Math/control-shaping operator (**t ra ns fo rm**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `tx` = `0`; `ty` = `0`; `tz` = `0`; `rx` = `0`; `ry` = `0`; `rz` = `0`; `sx` = `1`; `sy` = `1`; `sz` = `1`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+#### `CHOP:transformxyz`
+- **What it does:** Math/control-shaping operator (**t ra ns fo rm xy z**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:trigger`
+- **What it does:** Math/control-shaping operator (**t ri gg er**) that scales, clamps, combines, smooths, triggers, or remaps incoming channel values before binding them to visuals or lighting.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau`
+- **Parameters / sliders:** `threshold` = `0.5`; `attack` = `0.04`; `decay` = `0.15`; `sustain` = `0.4`; `release` = `0.3`; `peak` = `1`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:trim`
+- **What it does:** Channel routing/selection operator (**t ri m**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** `start` = `1`; `endIdx` = `32`
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:warp`
+- **What it does:** Channel routing/selection operator (**w ar p**) that merges, renames, splits, selects, delays, or passes CHOP channels cleanly across the graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `CHOP` (e.g. `CHOP:audio`, `CHOP:lfo`, `CHOP:beat`) IN -> OUT into a parameter bind or next `CHOP`.
+
+#### `CHOP:wave`
+- **What it does:** Generates a multi-sample waveform array (length 2 to 1024) across sin, amp, or square shapes, scrolling slowly over time.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau`
+- **Parameters / sliders:** `length` = `64` (clamped `2..1024`); `period` = `1`; `phase` = `0`; `amp` = `1`; `offset` = `0`; `type` = `'sin'`
+- **How to connect:** Use **Parameter Bind** to link its output channel to a `TOP`, `SOP`, `POP`, or `COMP` slider, or wire OUT into `CHOP:math` / `CHOP:lag`.
+
+### SOP Family (107 Registered Operators)
+
+- **Role:** Procedural 3D geometry, primitives, superformulas, L-systems, deformers, and mesh topology
+- **Typical Input:** 0 to 2+ 3D Mesh tables ({ positions, uvs, triangles })
+- **Output Type:** 3D Mesh table ({ positions, uvs, triangles })
+
+#### `SOP:add`
+- **What it does:** Creates a simple vertex-only SOP from a literal list of [x,y,z] coordinates in points.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `points` = `{{0`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:align`
+- **What it does:** 3D mesh deformer (**a li gn**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:arm`
+- **What it does:** 3D mesh deformer (**a rm**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:attribute`
+- **What it does:** 3D mesh deformer (**a tt ri bu te**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:attributecreate`
+- **What it does:** 3D mesh deformer (**a tt ri bu te cr ea te**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:basis`
+- **What it does:** 3D mesh topology operator (**b as is**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:blend`
+- **What it does:** 3D mesh deformer (**b le nd**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `weight` = `0.5` (clamped `0..1`)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:bonegroup`
+- **What it does:** 3D mesh deformer (**b on eg ro up**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:boolean`
+- **What it does:** 3D mesh topology operator (**b oo le an**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:box`
+- **What it does:** Generates an 8-vertex, 12-triangle UV-mapped rectangular prism of size (sx, sy, sz).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `sx` = `4`; `sy` = `4`; `sz` = `4`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:bridge`
+- **What it does:** 3D mesh topology operator (**b ri dg e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:cache`
+- **What it does:** 3D mesh topology operator (**c ac he**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `active` = `true`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:cap`
+- **What it does:** 3D mesh topology operator (**c ap**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:capture`
+- **What it does:** 3D mesh deformer (**c ap tu re**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:captureregion`
+- **What it does:** 3D mesh deformer (**c ap tu re re gi on**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:carve`
+- **What it does:** 3D mesh topology operator (**c ar ve**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:chopto`
+- **What it does:** Turns CHOP 	x/ty/tz channels into a 3D polyline SOP.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:circle`
+- **What it does:** Generates a flat radial fan disc with divisions (3..64) triangles and circular UVs.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `radius` = `4`; `divisions` = `20` (clamped `3..64`)
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:clay`
+- **What it does:** 3D mesh deformer (**c la y**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:clip`
+- **What it does:** 3D mesh topology operator (**c li p**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `originY` = `0`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:convert`
+- **What it does:** 3D mesh topology operator (**c on ve rt**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:copy`
+- **What it does:** 3D mesh topology operator (**c op y**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `copies` = `4` (clamped `1..48`); `tx` = `2`; `ty` = `0`; `tz` = `0`; `scaleStep` = `1`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:creep`
+- **What it does:** 3D mesh topology operator (**c re ep**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:curveclay`
+- **What it does:** 3D mesh deformer (**c ur ve cl ay**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:curvesect`
+- **What it does:** 3D mesh topology operator (**c ur ve se ct**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:datto`
+- **What it does:** Parses numeric (x, y, z) rows of a DAT table into a 3D polyline SOP.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:deform`
+- **What it does:** 3D mesh deformer (**d ef or m**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:delete`
+- **What it does:** 3D mesh topology operator (**d el et e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:divide`
+- **What it does:** 3D mesh topology operator (**d iv id e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:extrude`
+- **What it does:** 3D mesh topology operator (**e xt ru de**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `depth` = `1`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:facet`
+- **What it does:** 3D mesh topology operator (**f ac et**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:filein`
+- **What it does:** Alias / passthrough operator in `sop/SOPPrimitives.luau` that routes through `SOP:sphere` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `radius=3`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:fillet`
+- **What it does:** 3D mesh topology operator (**f il le t**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:fit`
+- **What it does:** 3D mesh topology operator (**f it**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `targetSize` = `8`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:font`
+- **What it does:** Alias / passthrough operator in `sop/SOPPrimitives.luau` that routes through `SOP:sphere` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `radius=3`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:force`
+- **What it does:** 3D mesh deformer (**f or ce**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:fractal`
+- **What it does:** 3D mesh deformer (**f ra ct al**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `scale` = `1`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:grid`
+- **What it does:** Generates a flat triangulated quad plane (ows x cols, clamped 2 to 64) spanning sizeX x sizeZ with normalized UVs.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `sizeX` = `10`; `sizeZ` = `10`; `rows` = `14` (clamped `2..64`); `cols` = `14` (clamped `2..64`)
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:group`
+- **What it does:** 3D mesh deformer (**g ro up**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:hole`
+- **What it does:** 3D mesh topology operator (**h ol e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:importselect`
+- **What it does:** 3D mesh topology operator (**i mp or ts el ec t**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:in`
+- **What it does:** 3D mesh topology operator (**i n**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:inversecurve`
+- **What it does:** 3D mesh topology operator (**i nv er se cu rv e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:isosurface`
+- **What it does:** Alias / passthrough operator in `sop/SOPPrimitives.luau` that routes through `SOP:sphere` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `radius=3`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:join`
+- **What it does:** 3D mesh topology operator (**j oi n**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:joint`
+- **What it does:** 3D mesh deformer (**j oi nt**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:lattice`
+- **What it does:** 3D mesh deformer (**l at ti ce**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:limit`
+- **What it does:** 3D mesh deformer (**l im it**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `min` = `-10`; `max` = `10`; `quantize` = `0`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:line`
+- **What it does:** Generates a polyline path of points (2..128) linearly interpolated from p0 to p1.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `p0` = `{-5`; `p1` = `{5`; `points` = `16` (clamped `2..128`); `rows` = `14` (clamped `6..40`); `cols` = `20` (clamped `8..48`); `scale` = `4.5`; `a1` = `1`; `b1` = `1`; `m1` = `6`; `n11` = `1`; `n12` = `1`; `n13` = `1`; `a2` = `1`; `b2` = `1`; `m2` = `6`; `n21` = `1`; `n22` = `1`; `n23` = `1`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:linethick`
+- **What it does:** 3D mesh topology operator (**l in et hi ck**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:lod`
+- **What it does:** 3D mesh topology operator (**l od**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:lsystem`
+- **What it does:** Expands a fractal L-system string (xiom, ule, generations 1..4) and traces a 3D branching turtle path turning by ngle degrees per +/- with [/] branch stack.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `generations` = `3` (clamped `1..4`); `angle` = `25`; `stepLen` = `1.5`; `axiom` = `'F'`; `rule` = `'F[+F]F[-F]F'`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:magnet`
+- **What it does:** 3D mesh deformer (**m ag ne t**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `cx` = `0`; `cy` = `0`; `cz` = `0`; `radius` = `6`; `strength` = `2`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:material`
+- **What it does:** 3D mesh deformer (**m at er ia l**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:merge`
+- **What it does:** 3D mesh topology operator (**m er ge**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:metaball`
+- **What it does:** Alias / passthrough operator in `sop/SOPPrimitives.luau` that routes through `SOP:sphere` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `radius=3`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:model`
+- **What it does:** Alias / passthrough operator in `sop/SOPPrimitives.luau` that routes through `SOP:sphere` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `radius=3`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:noise`
+- **What it does:** 3D mesh deformer (**n oi se**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `amp` = `1.2`; `period` = `3`; `tz` = `ctx.time*0.7`; `axis` = `'all'`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:null`
+- **What it does:** 3D mesh topology operator (**n ul l**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:objectmerge`
+- **What it does:** 3D mesh topology operator (**o bj ec tm er ge**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:out`
+- **What it does:** 3D mesh topology operator (**o ut**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:particle`
+- **What it does:** Stateful CPU particle emitter simulating count (4..300) points with gravity, launch speed, and life recycling into a vertex-only SOP.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `count` = `64` (clamped `4..300`); `gravity` = `-3`; `speed` = `5`; `life` = `2.5`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:point`
+- **What it does:** 3D mesh deformer (**p oi nt**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:polyloft`
+- **What it does:** 3D mesh topology operator (**p ol yl of t**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:polypatch`
+- **What it does:** 3D mesh topology operator (**p ol yp at ch**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:polyreduce`
+- **What it does:** 3D mesh topology operator (**p ol yr ed uc e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:polyspline`
+- **What it does:** 3D mesh topology operator (**p ol ys pl in e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:polystitch`
+- **What it does:** 3D mesh topology operator (**p ol ys ti tc h**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:popto`
+- **What it does:** Converts a POP point cloud's positions into a vertex-only SOP.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:primitive`
+- **What it does:** 3D mesh deformer (**p ri mi ti ve**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:profile`
+- **What it does:** 3D mesh topology operator (**p ro fi le**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:project`
+- **What it does:** 3D mesh topology operator (**p ro je ct**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:rails`
+- **What it does:** 3D mesh topology operator (**r ai ls**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:raster`
+- **What it does:** 3D mesh topology operator (**r as te r**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:ray`
+- **What it does:** 3D mesh topology operator (**r ay**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:rectangle`
+- **What it does:** Generates a 4-vertex, 2-triangle flat screen quad of size (sx, sy).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `sx` = `6`; `sy` = `4`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:refine`
+- **What it does:** 3D mesh topology operator (**r ef in e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:resample`
+- **What it does:** 3D mesh topology operator (**r es am pl e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:revolve`
+- **What it does:** 3D mesh topology operator (**r ev ol ve**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `divisions` = `18` (clamped `4..40`)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:script`
+- **What it does:** 3D mesh topology operator (**s cr ip t**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:select`
+- **What it does:** 3D mesh topology operator (**s el ec t**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:sequenceblend`
+- **What it does:** 3D mesh deformer (**s eq ue nc eb le nd**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Default parameters:** `weight=0.5`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:skin`
+- **What it does:** 3D mesh topology operator (**s ki n**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:sort`
+- **What it does:** 3D mesh topology operator (**s or t**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:sphere`
+- **What it does:** Generates a UV-mapped triangulated sphere of adius with ows (4..40) and cols (6..48).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `radius` = `4`; `rows` = `12` (clamped `4..40`); `cols` = `18` (clamped `6..48`)
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:spring`
+- **What it does:** 3D mesh deformer (**s pr in g**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `springConst` = `25`; `damping` = `4`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:sprinkle`
+- **What it does:** 3D mesh topology operator (**s pr in kl e**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `count` = `100` (clamped `1..800`)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:sprite`
+- **What it does:** Alias / passthrough operator in `sop/SOPPrimitives.luau` that routes through `SOP:sphere` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `radius=3`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:stitch`
+- **What it does:** 3D mesh topology operator (**s ti tc h**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:subdivide`
+- **What it does:** 3D mesh topology operator (**s ub di vi de**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `depth` = `1` (clamped `1..2`)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:superformula`
+- **What it does:** Alias of SOP:superquad evaluating the 3D Gielis superformula.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `rows=14,cols=20,scale=4.5,m1=6,m2=6`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:superquad`
+- **What it does:** Evaluates the 3D Gielis superformula (m1,m2,a1,b1,n11..n23) to build organic star-like, crystalline, or alien sculpted 3D shells.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `rows=14,cols=20,scale=4.5,m1=6,m2=6`
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:surfsect`
+- **What it does:** 3D mesh topology operator (**s ur fs ec t**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:sweep`
+- **What it does:** 3D mesh topology operator (**s we ep**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:switch`
+- **What it does:** 3D mesh topology operator (**s wi tc h**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** `index` = `1`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:text`
+- **What it does:** Alias / passthrough operator in `sop/SOPPrimitives.luau` that routes through `SOP:sphere` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Default parameters:** `radius=3`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:texture`
+- **What it does:** 3D mesh deformer (**t ex tu re**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:torus`
+- **What it does:** Generates a closed triangulated donut mesh with majorRadius, minorRadius, ows (6..40), and cols (8..48).
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `majorRadius` = `4`; `minorRadius` = `1.4`; `rows` = `14` (clamped `6..40`); `cols` = `20` (clamped `8..48`)
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:trace`
+- **What it does:** 3D mesh topology operator (**t ra ce**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:trail`
+- **What it does:** 3D mesh topology operator (**t ra il**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:transform`
+- **What it does:** 3D mesh deformer (**t ra ns fo rm**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `tx` = `0`; `ty` = `0`; `tz` = `0`; `sx` = `1`; `sy` = `1`; `sz` = `1`; `rx` = `0`; `ry` = `0`; `rz` = `0`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:trim`
+- **What it does:** 3D mesh topology operator (**t ri m**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:tristrip`
+- **What it does:** 3D mesh topology operator (**t ri st ri p**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:tube`
+- **What it does:** Generates a tapered open cylinder/cone mesh between adius1 (bottom) and adius2 (top) of height.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau`
+- **Parameters / sliders:** `radius1` = `2`; `radius2` = `2`; `height` = `8`; `cols` = `18` (clamped `4..48`); `rows` = `8` (clamped `1..24`)
+- **How to connect:** Plug OUT -> `SOP:noise` / deformer -> `TOP:render` (or `COMP:geometry` input 1).
+
+#### `SOP:twist`
+- **What it does:** 3D mesh deformer (**t wi st**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** `strength` = `35`
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:vertex`
+- **What it does:** 3D mesh deformer (**v er te x**) that displaces, twists, bends, scales, or animates vertices from input mesh 1 before rendering.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+#### `SOP:wireframe`
+- **What it does:** 3D mesh topology operator (**w ir ef ra me**) that merges, subdivides, sorts, copies, converts, or restructures vertices and faces.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `SOP` IN -> OUT into next deformer, `POP:sopto`, or `TOP:render`.
+
+### POP Family (96 Registered Operators)
+
+- **Role:** 3D particle swarms, geometric point distributions, forces, attributes, and conversions
+- **Typical Input:** 0 to 2+ Point cloud tables ({ count, px, py, pz, r, g, b, scale })
+- **Output Type:** Point cloud table
+
+#### `POP:accumulate`
+- **What it does:** Point-cloud topology operator (**a cc um ul at e**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:analyze`
+- **What it does:** Point-cloud force/math operator (**a na ly ze**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:attribute`
+- **What it does:** Point-cloud force/math operator (**a tt ri bu te**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:attributecombine`
+- **What it does:** Point-cloud force/math operator (**a tt ri bu te co mb in e**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:attributeconvert`
+- **What it does:** Point-cloud force/math operator (**a tt ri bu te co nv er t**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:blend`
+- **What it does:** Point-cloud topology operator (**b le nd**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** `weight` = `0.5` (clamped `0..1`)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:box`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:cache`
+- **What it does:** Point-cloud force/math operator (**c ac he**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:cacheblend`
+- **What it does:** Point-cloud force/math operator (**c ac he bl en d**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:cacheselect`
+- **What it does:** Point-cloud force/math operator (**c ac he se le ct**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:chopto`
+- **What it does:** Converts 	x/ty/tz (or x/y/z) sample arrays from a CHOP into 3D points.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:circle`
+- **What it does:** Places count (3 to 300) points evenly in a horizontal ring of adius on the XZ plane.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** `count` = `48` (clamped `3..300`); `radius` = `8`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:connectivity`
+- **What it does:** Point-cloud topology operator (**c on ne ct iv it y**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:convert`
+- **What it does:** Point-cloud topology operator (**c on ve rt**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:copy`
+- **What it does:** Point-cloud topology operator (**c op y**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:curve`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:datto`
+- **What it does:** Parses numeric (x, y, z) rows from a DAT table into 3D points.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:delete`
+- **What it does:** Point-cloud topology operator (**d el et e**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:dimension`
+- **What it does:** Point-cloud force/math operator (**d im en si on**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:extrude`
+- **What it does:** Point-cloud topology operator (**e xt ru de**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:facet`
+- **What it does:** Point-cloud topology operator (**f ac et**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:feedback`
+- **What it does:** Point-cloud force/math operator (**f ee db ac k**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Default parameters:** `targetOp=nil`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:field`
+- **What it does:** Point-cloud force/math operator (**f ie ld**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:filein`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:forceradial`
+- **What it does:** Point-cloud force/math operator (**f or ce ra di al**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `cx` = `0`; `cy` = `0`; `cz` = `0`; `strength` = `4`; `vortex` = `2`; `radius` = `20`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:glsl`
+- **What it does:** Point-cloud topology operator (**g ls l**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Default parameters:** `kernel=nil`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:glsladvanced`
+- **What it does:** Point-cloud topology operator (**g ls la dv an ce d**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Default parameters:** `kernel=nil`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:glslcopy`
+- **What it does:** Point-cloud topology operator (**g ls lc op y**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Default parameters:** `kernel=nil`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:glslcreate`
+- **What it does:** Point-cloud topology operator (**g ls lc re at e**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Default parameters:** `kernel=nil`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:glslselect`
+- **What it does:** Point-cloud topology operator (**g ls ls el ec t**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Default parameters:** `kernel=nil`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:grid`
+- **What it does:** Generates a 3D lattice point cloud (
+x * ny * nz, up to 36x16x36) spanning (sx,sy,sz) with HSV rainbow vertex coloring.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** `nx` = `12` (clamped `1..36`); `ny` = `1` (clamped `1..16`); `nz` = `12` (clamped `1..36`); `sx` = `24`; `sy` = `4`; `sz` = `24`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:group`
+- **What it does:** Point-cloud topology operator (**g ro up**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:histogram`
+- **What it does:** Point-cloud force/math operator (**h is to gr am**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:importselect`
+- **What it does:** Point-cloud topology operator (**i mp or ts el ec t**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:in`
+- **What it does:** Point-cloud topology operator (**i n**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:limit`
+- **What it does:** Point-cloud force/math operator (**l im it**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `min` = `-15`; `max` = `15`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:line`
+- **What it does:** Places count (2 to 300) evenly spaced points along the X axis spanning length.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** `count` = `32` (clamped `2..300`); `length` = `20`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:linebreak`
+- **What it does:** Point-cloud topology operator (**l in eb re ak**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:linedivide`
+- **What it does:** Point-cloud topology operator (**l in ed iv id e**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:linemetrics`
+- **What it does:** Point-cloud topology operator (**l in em et ri cs**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:lineresample`
+- **What it does:** Point-cloud topology operator (**l in er es am pl e**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:linesmooth`
+- **What it does:** Point-cloud topology operator (**l in es mo ot h**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:linethick`
+- **What it does:** Point-cloud topology operator (**l in et hi ck**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:lookupattribute`
+- **What it does:** Point-cloud force/math operator (**l oo ku pa tt ri bu te**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:lookupchannel`
+- **What it does:** Point-cloud force/math operator (**l oo ku pc ha nn el**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:lookuptexture`
+- **What it does:** Point-cloud force/math operator (**l oo ku pt ex tu re**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 2 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `span` = `24`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:math`
+- **What it does:** Point-cloud force/math operator (**m at h**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `mult` = `1`; `add` = `0`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:mathcombine`
+- **What it does:** Point-cloud force/math operator (**m at hc om bi ne**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:mathmix`
+- **What it does:** Point-cloud force/math operator (**m at hm ix**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:merge`
+- **What it does:** Point-cloud topology operator (**m er ge**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:neighbor`
+- **What it does:** Point-cloud force/math operator (**n ei gh bo r**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:noise`
+- **What it does:** Point-cloud force/math operator (**n oi se**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `amp` = `2.5`; `period` = `6`; `speed` = `0.7`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:normal`
+- **What it does:** Point-cloud force/math operator (**n or ma l**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:normalize`
+- **What it does:** Point-cloud force/math operator (**n or ma li ze**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `radius` = `10`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:null`
+- **What it does:** Point-cloud topology operator (**n ul l**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:out`
+- **What it does:** Point-cloud topology operator (**o ut**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:particle`
+- **What it does:** Point-cloud force/math operator (**p ar ti cl e**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `count` = `120` (clamped `8..400`); `gravity` = `-3`; `drag` = `0.96` (clamped `0.5..1`); `turbulence` = `3.5`; `life` = `3`; `spread` = `4`; `speed` = `6`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:pattern`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:phaser`
+- **What it does:** Point-cloud force/math operator (**p ha se r**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:plane`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:point`
+- **What it does:** Point-cloud topology operator (**p oi nt**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:pointfilein`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:pointgenerator`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:polygonize`
+- **What it does:** Point-cloud topology operator (**p ol yg on iz e**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:primitive`
+- **What it does:** Point-cloud topology operator (**p ri mi ti ve**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:projection`
+- **What it does:** Point-cloud topology operator (**p ro je ct io n**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:proximity`
+- **What it does:** Point-cloud force/math operator (**p ro xi mi ty**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:quantize`
+- **What it does:** Point-cloud force/math operator (**q ua nt iz e**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `step` = `1`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:random`
+- **What it does:** Scatters count (4 to 600) randomly positioned rainbow-colored points inside a cube of edge spread.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** `count` = `140` (clamped `4..600`); `spread` = `16`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:ray`
+- **What it does:** Point-cloud force/math operator (**r ay**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:rectangle`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:rerange`
+- **What it does:** Point-cloud force/math operator (**r er an ge**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:revolve`
+- **What it does:** Point-cloud topology operator (**r ev ol ve**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:script`
+- **What it does:** Point-cloud topology operator (**s cr ip t**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Default parameters:** `kernel=nil`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:select`
+- **What it does:** Point-cloud topology operator (**s el ec t**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:skin`
+- **What it does:** Point-cloud topology operator (**s ki n**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:skindeform`
+- **What it does:** Point-cloud topology operator (**s ki nd ef or m**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:sopto`
+- **What it does:** Converts the vertices of any SOP 3D mesh into a POP point cloud.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:sort`
+- **What it does:** Point-cloud topology operator (**s or t**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:sphere`
+- **What it does:** Distributes count (8 to 600) points evenly over a sphere of adius using the golden-angle Fibonacci spiral.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** `count` = `140` (clamped `8..600`); `radius` = `10`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:sprinkle`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:subdivide`
+- **What it does:** Point-cloud topology operator (**s ub di vi de**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:switch`
+- **What it does:** Point-cloud topology operator (**s wi tc h**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** `index` = `1`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:text`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:texturemap`
+- **What it does:** Point-cloud topology operator (**t ex tu re ma p**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:timefilter`
+- **What it does:** Point-cloud force/math operator (**t im ef il te r**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:topology`
+- **What it does:** Point-cloud topology operator (**t op ol og y**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:topto`
+- **What it does:** Converts any TOP texture buffer into a 3D depth-displaced point cloud, sampling every (stepX, stepY) pixels and pushing Z depth by pixel luminance times depthAmp.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** `stepX` = `8`; `stepY` = `8`; `widthStuds` = `24`; `heightStuds` = `14`; `depthAmp` = `4`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:torus`
+- **What it does:** Builds a 3D donut point cloud from ings x segs points with majorRadius and minorRadius.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Parameters / sliders:** `rings` = `14` (clamped `4..32`); `segs` = `14` (clamped `4..32`); `majorRadius` = `8`; `minorRadius` = `2.5`
+- **How to connect:** Plug OUT -> `POP` force/math node -> `TOP:render` (renders glowing 3D dots onto LED walls).
+
+#### `POP:trace`
+- **What it does:** Point-cloud topology operator (**t ra ce**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:trail`
+- **What it does:** Point-cloud topology operator (**t ra il**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** `frames` = `6` (clamped `1..16`); `kernel` = `nil`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:transform`
+- **What it does:** Point-cloud force/math operator (**t ra ns fo rm**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `tx` = `0`; `ty` = `0`; `tz` = `0`; `scale` = `1`; `ry` = `0`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:triangulate`
+- **What it does:** Point-cloud topology operator (**t ri an gu la te**) that merges, filters, sorts, resamples, or combines particle streams.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:trig`
+- **What it does:** Point-cloud force/math operator (**t ri g**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:tube`
+- **What it does:** Alias / passthrough operator in `pop/POPGenerators.luau` that routes through `POP:grid` (or passes input 1 straight through when connected), keeping TouchDesigner patch compatibility intact.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau`
+- **Default parameters:** `nx=8,ny=1,nz=8,sx=16,sy=4,sz=16`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+#### `POP:twist`
+- **What it does:** Point-cloud force/math operator (**t wi st**) pushing, attracting, spiraling, coloring, or transforming every particle's position, color, or scale.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau`
+- **Parameters / sliders:** `strength` = `20`
+- **How to connect:** Plug upstream `POP` IN -> OUT into another force node, `SOP:popto`, or `TOP:render`.
+
+### DAT Family (43 Registered Operators)
+
+- **Role:** Data tables, CSV/JSON/text manipulation, sorting, filtering, and lookups
+- **Typical Input:** 0 to 2+ Text / Table structures ({ rows, cols, text })
+- **Output Type:** Text / Table structure
+
+#### `DAT:chopexecute`
+- **What it does:** Data Operator (**c ho pe xe cu te**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `channel` = `'chan1'`; `threshold` = `0.5`; `onValueChange` = `nil`; `onOffToOn` = `nil`; `onOnToOff` = `nil`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:chopto`
+- **What it does:** Data Operator (**c ho pt o**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:choptodat`
+- **What it does:** Data Operator (**c ho pt od at**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:clip`
+- **What it does:** Data Operator (**c li p**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:convert`
+- **What it does:** Data Operator (**c on ve rt**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `splitChar` = `'`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:datexecute`
+- **What it does:** Data Operator (**d at ex ec ut e**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:error`
+- **What it does:** Data Operator (**e rr or**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:evaluate`
+- **What it does:** Data Operator (**e va lu at e**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:examine`
+- **What it does:** Data Operator (**e xa mi ne**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:execute`
+- **What it does:** Data Operator (**e xe cu te**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:fifo`
+- **What it does:** Data Operator (**f if o**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `maxLines` = `32`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:in`
+- **What it does:** Data Operator (**i n**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:info`
+- **What it does:** Data Operator (**i nf o**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:insert`
+- **What it does:** Data Operator (**i ns er t**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:json`
+- **What it does:** Data Operator (**j so n**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `jsonText` = `'{}'`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:keyboardin`
+- **What it does:** Data Operator (**k ey bo ar di n**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:lookup`
+- **What it does:** Data Operator (**l oo ku p**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:mediafileinfo`
+- **What it does:** Data Operator (**m ed ia fi le in fo**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:merge`
+- **What it does:** Data Operator (**m er ge**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:null`
+- **What it does:** Data Operator (**n ul l**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:opexecute`
+- **What it does:** Data Operator (**o pe xe cu te**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:opfind`
+- **What it does:** Data Operator (**o pf in d**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `family` = `''`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:out`
+- **What it does:** Data Operator (**o ut**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:panelexecute`
+- **What it does:** Data Operator (**p an el ex ec ut e**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:parameter`
+- **What it does:** Data Operator (**p ar am et er**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:parameterexecute`
+- **What it does:** Data Operator (**p ar am et er ex ec ut e**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:pargroupexecute`
+- **What it does:** Data Operator (**p ar gr ou pe xe cu te**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:perform`
+- **What it does:** Data Operator (**p er fo rm**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:popto`
+- **What it does:** Data Operator (**p op to**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:renderpick`
+- **What it does:** Data Operator (**r en de rp ic k**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:reorder`
+- **What it does:** Data Operator (**r eo rd er**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:script`
+- **What it does:** Data Operator (**s cr ip t**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:select`
+- **What it does:** Data Operator (**s el ec t**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `rowStart` = `1`; `rowEnd` = `#inp.rows`; `colStart` = `1`; `colEnd` = `100`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:sopto`
+- **What it does:** Data Operator (**s op to**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:sort`
+- **What it does:** Data Operator (**s or t**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `col` = `1`; `reverse` = `false`; `numeric` = `false`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:substitute`
+- **What it does:** Data Operator (**s ub st it ut e**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `before` = `''`; `after` = `''`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:switch`
+- **What it does:** Data Operator (**s wi tc h**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `index` = `1`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:table`
+- **What it does:** Data Operator (**t ab le**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `rows` = `{}`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:text`
+- **What it does:** Data Operator (**t ex t**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `text` = `''`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:transpose`
+- **What it does:** Data Operator (**t ra ns po se**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:web`
+- **What it does:** Data Operator (**w eb**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:webclient`
+- **What it does:** Data Operator (**w eb cl ie nt**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+#### `DAT:xml`
+- **What it does:** Data Operator (**x ml**) reading, filtering, transforming, sorting, or formatting structured tables/text strings inside the node graph.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau`
+- **Parameters / sliders:** `xmlText` = `''`
+- **How to connect:** Plug upstream `DAT` (or configure rows/text) -> OUT into `SOP:datto`, `POP:datto`, or downstream `DAT`.
+
+### MAT Family (13 Registered Operators)
+
+- **Role:** Shading styles, PBR/wireframe/constant/toon materials for 3D rendering
+- **Typical Input:** 0 to 1+ Upstream material/texture inputs
+- **Output Type:** Material descriptor table ({ kind, color, ... })
+
+#### `MAT:constant`
+- **What it does:** Material Operator (**c on st an t**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `color` = `{1`; `transparency` = `0`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:depth`
+- **What it does:** Material Operator (**d ep th**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `near` = `1`; `far` = `100`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:glsl`
+- **What it does:** Material Operator (**g ls l**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Default parameters:** `color = {1, 1, 1}`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:in`
+- **What it does:** Material Operator (**i n**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:line`
+- **What it does:** Material Operator (**l in e**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `color` = `{1`; `width` = `0.25`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:null`
+- **What it does:** Material Operator (**n ul l**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:out`
+- **What it does:** Material Operator (**o ut**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:pbr`
+- **What it does:** Material Operator (**p br**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `color` = `{1`; `emissiveColor` = `{0`; `emissiveStrength` = `0`; `transparency` = `0`; `colorMapContent` = `nil`; `emissiveMaskContent` = `nil`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:phong`
+- **What it does:** Material Operator (**p ho ng**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `color` = `{0.8`; `reflectance` = `0.25`; `transparency` = `0`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:pointsprite`
+- **What it does:** Material Operator (**p oi nt sp ri te**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `color` = `{1`; `size` = `0.4`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:select`
+- **What it does:** Material Operator (**s el ec t**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** None (direct passthrough or automatic input evaluation)
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:switch`
+- **What it does:** Material Operator (**s wi tc h**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 1 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `index` = `1`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+#### `MAT:wireframe`
+- **What it does:** Material Operator (**w ir ef ra me**) defining surface shading properties (color, transparency, lighting model, wireframe/constant/PBR style) attached to COMP:geometry input 2.
+- **Inputs used:** 0 | **Source:** `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau`
+- **Parameters / sliders:** `color` = `{0.4`; `lineThickness` = `0.06`
+- **How to connect:** Plug OUT -> `COMP:geometry` input 2 to style 3D meshes before rendering.
+
+---
+
+## 21. Complete 150 Built-in Laser Presets
+
+Extracted directly from `src/Core/LaserPresets/meta.luau` (frame data stored across `Chunk_1.luau`..`Chunk_4.luau`). Each beam token supports `0` (off), `1` (full), `n<0..1>`, and colon tokens `t<trans>`, `e<emission>`, `w<width 0.01..20>`, `c<rrggbb>`, `p<pan 0..255>`, `l<tilt 0..255>`. Presets store 15 slots and resample cleanly to any target beam count (including the 12-beam editor).
 
 ### advanced (15 presets)
 
-`meteor` (Meteor), `breathing` (Breathing), `flicker` (Flicker), `sparkle` (Sparkle), `firework` (Firework), `explosion` (Explosion), `stacking` (Stacking), `adv-lighthouse` (Lighthouse), `adv-morse` (Morse Code), `adv-glitch` (Glitch), `adv-heartbeat` (Heartbeat), `adv-lightning` (Lightning), `adv-confetti` (Confetti), `adv-phantom` (Phantom), `adv-vortex` (Vortex)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `meteor` | Meteor |
+| `breathing` | Breathing |
+| `flicker` | Flicker |
+| `sparkle` | Sparkle |
+| `firework` | Firework |
+| `explosion` | Explosion |
+| `stacking` | Stacking |
+| `adv-lighthouse` | Lighthouse |
+| `adv-morse` | Morse Code |
+| `adv-glitch` | Glitch |
+| `adv-heartbeat` | Heartbeat |
+| `adv-lightning` | Lightning |
+| `adv-confetti` | Confetti |
+| `adv-phantom` | Phantom |
+| `adv-vortex` | Vortex |
 
 ### ambient (12 presets)
 
-`ambient-drift` (Drift), `ambient-glow` (Glow), `ambient-tide` (Tide), `ambient-mist` (Mist), `ambient-dawn` (Dawn), `ambient-dusk` (Dusk), `ambient-zen` (Zen), `ambient-forest` (Forest), `ambient-aurora` (Aurora), `ambient-clouds` (Clouds), `ambient-breeze` (Breeze), `ambient-embers` (Embers)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `ambient-drift` | Drift |
+| `ambient-glow` | Glow |
+| `ambient-tide` | Tide |
+| `ambient-mist` | Mist |
+| `ambient-dawn` | Dawn |
+| `ambient-dusk` | Dusk |
+| `ambient-zen` | Zen |
+| `ambient-forest` | Forest |
+| `ambient-aurora` | Aurora |
+| `ambient-clouds` | Clouds |
+| `ambient-breeze` | Breeze |
+| `ambient-embers` | Embers |
 
 ### celebration (12 presets)
 
-`celeb-confetti` (Confetti), `celeb-fireworks` (Fireworks), `celeb-party` (Party), `celeb-birthday` (Birthday), `celeb-newyear` (New Year), `celeb-champagne` (Champagne), `celeb-streamers` (Streamers), `celeb-applause` (Applause), `celeb-fanfare` (Fanfare), `celeb-rave` (Rave), `celeb-disco` (Disco), `celeb-carnival` (Carnival)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `celeb-confetti` | Confetti |
+| `celeb-fireworks` | Fireworks |
+| `celeb-party` | Party |
+| `celeb-birthday` | Birthday |
+| `celeb-newyear` | New Year |
+| `celeb-champagne` | Champagne |
+| `celeb-streamers` | Streamers |
+| `celeb-applause` | Applause |
+| `celeb-fanfare` | Fanfare |
+| `celeb-rave` | Rave |
+| `celeb-disco` | Disco |
+| `celeb-carnival` | Carnival |
 
 ### chase (8 presets)
 
-`chase` (Chase), `chase-reverse` (Chase Reverse), `chase-comet` (Chase Comet), `chase-multi` (Chase Multi), `chase-ping-pong` (Chase Ping Pong), `chase-spread` (Chase Spread), `chase-cross` (Chase Cross), `chase-dual` (Chase Dual)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `chase` | Chase |
+| `chase-reverse` | Chase Reverse |
+| `chase-comet` | Chase Comet |
+| `chase-multi` | Chase Multi |
+| `chase-ping-pong` | Chase Ping Pong |
+| `chase-spread` | Chase Spread |
+| `chase-cross` | Chase Cross |
+| `chase-dual` | Chase Dual |
 
 ### color (12 presets)
 
-`rainbow-cycle` (Rainbow Cycle), `color-wash` (Color Wash), `color-bounce` (Color Bounce), `color-fade` (Color Fade), `color-sunset` (Color Sunset), `color-ocean` (Color Ocean), `color-aurora` (Color Aurora), `color-fire` (Color Fire), `color-neon` (Color Neon), `color-pastel-sweep` (Color Pastel Sweep), `color-thermal` (Color Thermal), `color-christmas` (Color Christmas)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `rainbow-cycle` | Rainbow Cycle |
+| `color-wash` | Color Wash |
+| `color-bounce` | Color Bounce |
+| `color-fade` | Color Fade |
+| `color-sunset` | Color Sunset |
+| `color-ocean` | Color Ocean |
+| `color-aurora` | Color Aurora |
+| `color-fire` | Color Fire |
+| `color-neon` | Color Neon |
+| `color-pastel-sweep` | Color Pastel Sweep |
+| `color-thermal` | Color Thermal |
+| `color-christmas` | Color Christmas |
 
 ### geometric (12 presets)
 
-`geo-circle` (Circle), `geo-diamond` (Diamond), `geo-triangle` (Triangle), `geo-square` (Square), `geo-hexagon` (Hexagon), `geo-star` (Star), `geo-cross` (Cross), `geo-spiral` (Spiral), `geo-fan` (Fan), `geo-arch` (Arch), `geo-symmetry` (Symmetry), `geo-zigzag` (Zigzag)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `geo-circle` | Circle |
+| `geo-diamond` | Diamond |
+| `geo-triangle` | Triangle |
+| `geo-square` | Square |
+| `geo-hexagon` | Hexagon |
+| `geo-star` | Star |
+| `geo-cross` | Cross |
+| `geo-spiral` | Spiral |
+| `geo-fan` | Fan |
+| `geo-arch` | Arch |
+| `geo-symmetry` | Symmetry |
+| `geo-zigzag` | Zigzag |
 
 ### motion (12 presets)
 
-`motion-orbit` (Orbit), `motion-helix` (Helix), `motion-pendulum` (Pendulum), `motion-carousel` (Carousel), `motion-bounce` (Bounce), `motion-slingshot` (Slingshot), `motion-whirlpool` (Whirlpool), `motion-windmill` (Windmill), `motion-sway` (Sway), `motion-drift` (Drift), `motion-tumble` (Tumble), `motion-wave` (Wave)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `motion-orbit` | Orbit |
+| `motion-helix` | Helix |
+| `motion-pendulum` | Pendulum |
+| `motion-carousel` | Carousel |
+| `motion-bounce` | Bounce |
+| `motion-slingshot` | Slingshot |
+| `motion-whirlpool` | Whirlpool |
+| `motion-windmill` | Windmill |
+| `motion-sway` | Sway |
+| `motion-drift` | Drift |
+| `motion-tumble` | Tumble |
+| `motion-wave` | Wave |
 
 ### pattern (15 presets)
 
-`strobe` (Strobe), `rand-individual` (Random Individual), `rand-fixture` (Random Fixture), `alternate` (Alternate), `center-out` (Center Out), `center-in` (Center In), `split` (Split), `collision` (Collision), `cascade` (Cascade), `twinkle` (Twinkle), `pattern-v` (V Pattern), `pattern-checker` (Checker), `pattern-scanner` (Scanner), `pattern-matrix` (Matrix), `pattern-knight-rider` (Knight Rider)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `strobe` | Strobe |
+| `rand-individual` | Random Individual |
+| `rand-fixture` | Random Fixture |
+| `alternate` | Alternate |
+| `center-out` | Center Out |
+| `center-in` | Center In |
+| `split` | Split |
+| `collision` | Collision |
+| `cascade` | Cascade |
+| `twinkle` | Twinkle |
+| `pattern-v` | V Pattern |
+| `pattern-checker` | Checker |
+| `pattern-scanner` | Scanner |
+| `pattern-matrix` | Matrix |
+| `pattern-knight-rider` | Knight Rider |
 
 ### rhythm (10 presets)
 
-`rhythm-beat` (Beat), `rhythm-double` (Double Beat), `rhythm-half` (Half Time), `rhythm-swing` (Swing), `rhythm-gallop` (Gallop), `rhythm-build` (Build Up), `rhythm-drop` (Drop), `rhythm-stutter` (Stutter), `rhythm-march` (March), `rhythm-breakdown` (Breakdown)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `rhythm-beat` | Beat |
+| `rhythm-double` | Double Beat |
+| `rhythm-half` | Half Time |
+| `rhythm-swing` | Swing |
+| `rhythm-gallop` | Gallop |
+| `rhythm-build` | Build Up |
+| `rhythm-drop` | Drop |
+| `rhythm-stutter` | Stutter |
+| `rhythm-march` | March |
+| `rhythm-breakdown` | Breakdown |
 
 ### theatrical (10 presets)
 
-`drama-spotlight` (Spotlight), `drama-sweep` (Sweep), `drama-reveal` (Reveal), `drama-blackout` (Blackout), `drama-thunder` (Thunder), `drama-curtain` (Curtain), `drama-encore` (Encore), `drama-overture` (Overture), `drama-crescendo` (Crescendo), `drama-silhouette` (Silhouette)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `drama-spotlight` | Spotlight |
+| `drama-sweep` | Sweep |
+| `drama-reveal` | Reveal |
+| `drama-blackout` | Blackout |
+| `drama-thunder` | Thunder |
+| `drama-curtain` | Curtain |
+| `drama-encore` | Encore |
+| `drama-overture` | Overture |
+| `drama-crescendo` | Crescendo |
+| `drama-silhouette` | Silhouette |
 
 ### transition (12 presets)
 
-`trans-fade` (Fade), `trans-wipe` (Wipe), `trans-dissolve` (Dissolve), `trans-iris` (Iris), `trans-blinds` (Blinds), `trans-push` (Push), `trans-slide` (Slide), `trans-zoom` (Zoom), `trans-spin` (Spin), `trans-shatter` (Shatter), `trans-merge` (Merge), `trans-peel` (Peel)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `trans-fade` | Fade |
+| `trans-wipe` | Wipe |
+| `trans-dissolve` | Dissolve |
+| `trans-iris` | Iris |
+| `trans-blinds` | Blinds |
+| `trans-push` | Push |
+| `trans-slide` | Slide |
+| `trans-zoom` | Zoom |
+| `trans-spin` | Spin |
+| `trans-shatter` | Shatter |
+| `trans-merge` | Merge |
+| `trans-peel` | Peel |
 
 ### wave (20 presets)
 
-`wave-up` (Wave Up), `wave-down` (Wave Down), `wave-in` (Wave In), `wave-out` (Wave Out), `wave-left` (Wave Left), `wave-right` (Wave Right), `wave-circular` (Wave Circular), `wave-spiral` (Wave Spiral), `wave-rainbow` (Wave Rainbow), `wave-sequential` (Wave Sequential), `wave-reverse` (Wave Reverse), `wave-random` (Wave Random), `wave-pulse` (Wave Pulse), `wave-sinusoidal` (Wave Sinusoidal), `wave-bounce` (Wave Bounce), `wave-zigzag` (Wave Zigzag), `wave-diamond` (Wave Diamond), `wave-figure8` (Wave Figure 8), `wave-sweep` (Wave Sweep), `wave-ripple` (Wave Ripple)
+| Preset ID | Display Name |
+| :--- | :--- |
+| `wave-up` | Wave Up |
+| `wave-down` | Wave Down |
+| `wave-in` | Wave In |
+| `wave-out` | Wave Out |
+| `wave-left` | Wave Left |
+| `wave-right` | Wave Right |
+| `wave-circular` | Wave Circular |
+| `wave-spiral` | Wave Spiral |
+| `wave-rainbow` | Wave Rainbow |
+| `wave-sequential` | Wave Sequential |
+| `wave-reverse` | Wave Reverse |
+| `wave-random` | Wave Random |
+| `wave-pulse` | Wave Pulse |
+| `wave-sinusoidal` | Wave Sinusoidal |
+| `wave-bounce` | Wave Bounce |
+| `wave-zigzag` | Wave Zigzag |
+| `wave-diamond` | Wave Diamond |
+| `wave-figure8` | Wave Figure 8 |
+| `wave-sweep` | Wave Sweep |
+| `wave-ripple` | Wave Ripple |
 
 ---
 
-## 19. Appendix C: Complete 91-File Source Code Inventory
+## 22. Complete 91-File Source Code Inventory & Function Index
 
-| File Path | Lines | Bytes |
-| :--- | :---: | :---: |
-| `src/Core/AddonCatalog.luau` | 515 | 40941 |
-| `src/Core/Bootstrap.server.luau` | 76 | 2295 |
-| `src/Core/DefaultShow.luau` | 749 | 56561 |
-| `src/Core/FixtureSpecs.luau` | 934 | 37934 |
-| `src/Core/LaserPresetCatalog.luau` | 340 | 10243 |
-| `src/Core/LaserPresets/Chunk_1.luau` | 141 | 165023 |
-| `src/Core/LaserPresets/Chunk_2.luau` | 300 | 159104 |
-| `src/Core/LaserPresets/Chunk_3.luau` | 305 | 143757 |
-| `src/Core/LaserPresets/Chunk_4.luau` | 25 | 64972 |
-| `src/Core/LaserPresets/meta.luau` | 186 | 12236 |
-| `src/Core/LocaleDocs.luau` | 622 | 120924 |
-| `src/Core/LocaleDocsExtra.luau` | 307 | 45717 |
-| `src/Core/LocaleExtra.luau` | 622 | 94764 |
-| `src/Core/OmegaFX/Core/Settings.luau` | 9 | 249 |
-| `src/Core/OmegaFX/FiringModule.luau` | 2095 | 60328 |
-| `src/Core/OmegaFX/SequenceLayout.luau` | 271 | 8095 |
-| `src/Core/Palette.luau` | 1306 | 45298 |
-| `src/Core/PyroCatalog.luau` | 107 | 9306 |
-| `src/Core/Theme.luau` | 133 | 4410 |
-| `src/README.server.luau` | 43 | 2263 |
-| `src/Stages/Main/Config/CustomFixtures.luau` | 6 | 239 |
-| `src/Stages/Main/Config/Settings.luau` | 128 | 5177 |
-| `src/Stages/Main/Rig/drones/Positions.luau` | 3866 | 62971 |
-| `src/Stages/Main/Runtime/ConsoleApp/AppMain.client.luau` | 885 | 34724 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Addons.luau` | 2102 | 73008 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/AudioEngine.luau` | 826 | 27299 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/CamsEngine.luau` | 699 | 23876 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Canvas.luau` | 750 | 24783 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Cascade3DEditor.luau` | 1249 | 47952 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Cascade3DEngine.luau` | 525 | 16204 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/CrowdEngine.luau` | 239 | 7733 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Docs.luau` | 1924 | 73561 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/DroneEngine.luau` | 362 | 12247 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Editors.luau` | 6644 | 226145 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Effects.luau` | 1740 | 61531 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Encoders.luau` | 1674 | 58380 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Fixtures.luau` | 5338 | 175713 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/FluxImporter.luau` | 885 | 31509 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/GraphEngine.luau` | 770 | 23615 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Keybinds.luau` | 966 | 29691 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Locale.luau` | 1490 | 118148 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/MacrosEngine.luau` | 533 | 20209 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Modals.luau` | 1923 | 59031 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/NodeGraph.luau` | 1435 | 59534 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/PixelFrameEditor.luau` | 460 | 16076 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/PoolPickers.luau` | 1435 | 52102 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/ProTools.luau` | 1140 | 54411 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/PyroEngine.luau` | 848 | 30182 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Reducer.luau` | 365 | 10210 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/SecurityAndCommands.luau` | 385 | 16186 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Shell.luau` | 3746 | 128629 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/State.luau` | 1295 | 39236 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Steps.luau` | 361 | 10678 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine.luau` | 39 | 1191 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau` | 172 | 8409 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPBase.luau` | 41 | 1870 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau` | 89 | 8536 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau` | 144 | 12891 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau` | 27 | 6451 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPBase.luau` | 31 | 2095 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau` | 20 | 5611 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau` | 23 | 6115 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau` | 17 | 2873 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPBase.luau` | 55 | 2939 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau` | 46 | 4798 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau` | 42 | 9942 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau` | 20 | 6016 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCHOP.luau` | 9 | 348 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDColors.luau` | 105 | 3266 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau` | 287 | 13247 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCore.luau` | 234 | 8081 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau` | 221 | 8927 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau` | 80 | 5297 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDOperatorRegistry.luau` | 28 | 1317 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDPalettePresets.luau` | 171 | 9294 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDParallel.luau` | 44 | 1658 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDPOP.luau` | 8 | 302 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDSOP.luau` | 8 | 299 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDTOP.luau` | 10 | 433 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPBase.luau` | 183 | 7645 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau` | 270 | 15787 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau` | 114 | 7436 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau` | 236 | 14161 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau` | 372 | 19497 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau` | 171 | 10373 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau` | 436 | 19745 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDParallelWorker.client.luau` | 81 | 2382 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDRuntime.luau` | 820 | 29374 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Timecode.luau` | 478 | 14697 |
-| `src/Stages/Main/Runtime/ConsoleApp/Modules/Window.luau` | 7144 | 270705 |
-| `src/Stages/Main/Runtime/ServerHost.luau` | 2996 | 106182 |
-| **Total (91 files)** | **71352** | **3365600** |
+| File Path | Lines | Bytes | Key Public Functions |
+| :--- | :---: | :---: | :--- |
+| `src/Core/AddonCatalog.luau` | 515 | 40941 | (data / presets / bootstrap) |
+| `src/Core/Bootstrap.server.luau` | 76 | 2295 | (data / presets / bootstrap) |
+| `src/Core/DefaultShow.luau` | 749 | 56561 | (data / presets / bootstrap) |
+| `src/Core/FixtureSpecs.luau` | 934 | 37934 | (data / presets / bootstrap) |
+| `src/Core/LaserPresetCatalog.luau` | 340 | 10243 | `catalog.getMeta``, ``catalog.getMetaItem``, ``catalog.getById``, ``catalog.toFrameEditorData``, ``catalog.mapBeamTo15``, ``catalog.sampleFrameSlot` |
+| `src/Core/LaserPresets/Chunk_1.luau` | 141 | 165023 | (data / presets / bootstrap) |
+| `src/Core/LaserPresets/Chunk_2.luau` | 300 | 159104 | (data / presets / bootstrap) |
+| `src/Core/LaserPresets/Chunk_3.luau` | 305 | 143757 | (data / presets / bootstrap) |
+| `src/Core/LaserPresets/Chunk_4.luau` | 25 | 64972 | (data / presets / bootstrap) |
+| `src/Core/LaserPresets/meta.luau` | 186 | 12236 | (data / presets / bootstrap) |
+| `src/Core/LocaleDocs.luau` | 622 | 120924 | (data / presets / bootstrap) |
+| `src/Core/LocaleDocsExtra.luau` | 307 | 45717 | (data / presets / bootstrap) |
+| `src/Core/LocaleExtra.luau` | 622 | 94764 | (data / presets / bootstrap) |
+| `src/Core/OmegaFX/Core/Settings.luau` | 9 | 249 | (data / presets / bootstrap) |
+| `src/Core/OmegaFX/FiringModule.luau` | 2095 | 60328 | `SmokeLightController.Attach``, ``handle:Stop``, ``handle:StopSmoke` |
+| `src/Core/OmegaFX/SequenceLayout.luau` | 271 | 8095 | `SequenceLayout.Cancel``, ``SequenceLayout.Run` |
+| `src/Core/Palette.luau` | 1306 | 45298 | `common.deepCopy``, ``common.guid``, ``common.tween``, ``common.hsvToColor3``, ``common.color3ToHsv100``, ``common.formatNumber``, ``common.formatDuration``, ``common.formatHour12``, ``common.formatTimeAgo``, ``common.isLightColor``, ``common.log``, ``common.setIconColor` |
+| `src/Core/PyroCatalog.luau` | 107 | 9306 | `catalog.getOmegaEffects``, ``catalog.getPyroById``, ``catalog.getFireworkById` |
+| `src/Core/Theme.luau` | 133 | 4410 | `Theme.titleCase` |
+| `src/README.server.luau` | 43 | 2263 | (data / presets / bootstrap) |
+| `src/Stages/Main/Config/CustomFixtures.luau` | 6 | 239 | (data / presets / bootstrap) |
+| `src/Stages/Main/Config/Settings.luau` | 128 | 5177 | (data / presets / bootstrap) |
+| `src/Stages/Main/Rig/drones/Positions.luau` | 3866 | 62971 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/AppMain.client.luau` | 885 | 34724 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Addons.luau` | 2102 | 73008 | `addonsUi.init``, ``addonsUi.setSpotWashEnabled``, ``addonsUi.getActiveHoistTargetIds``, ``addonsUi.findDisplayGroups``, ``addonsUi.openAddonsModal``, ``addonsUi.openGradientModal``, ``addonsUi.openAboutModal` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/AudioEngine.luau` | 826 | 27299 | `audioEngine.applyFilterGraph``, ``audioEngine.setSpeedPitch``, ``audioEngine.playSong``, ``audioEngine.stopSong``, ``audioEngine.togglePause``, ``audioEngine.seekTo``, ``audioEngine.stepSong``, ``audioEngine.getSelectedSpeakerNames``, ``audioEngine.getTargetSummary``, ``audioEngine.setBand``, ``audioEngine.setAllBands``, ``audioEngine.setEq` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/CamsEngine.luau` | 699 | 23876 | `cams.getCameraList``, ``cams.getFocusPoints``, ``cams.findCamByName``, ``cams.getState``, ``cams.getCurrentCFrame``, ``cams.setWatching``, ``cams.triggerCue``, ``cams.applyPatch``, ``cams.init` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Canvas.luau` | 750 | 24783 | `canvasMod.init``, ``canvasMod.mount``, ``obj.applyTheme``, ``obj.cancelDraw``, ``obj.beginDraw``, ``obj.acceptDraw``, ``obj.refresh` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Cascade3DEditor.luau` | 1249 | 47952 | `editor.init``, ``editor.open` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Cascade3DEngine.luau` | 525 | 16204 | `cascade.init``, ``cascade.getEmitterCFrame``, ``cascade.shapeDistance``, ``cascade.sampleRamp``, ``cascade.prepareFrame``, ``cascade.evalAtPoint``, ``cascade.resolveTargets``, ``cascade.stepInstance``, ``cascade.createDefaultDraft` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/CrowdEngine.luau` | 239 | 7733 | `crowd.getState``, ``crowd.applyState``, ``crowd.init` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Docs.luau` | 1924 | 73561 | `docs.render` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/DroneEngine.luau` | 362 | 12247 | `drones.getFormationNames``, ``drones.launchGrid``, ``drones.morphTo``, ``drones.returnHome``, ``drones.emergencyCut``, ``drones.setPyro``, ``drones.applyRemote``, ``drones.getState``, ``drones.init` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Editors.luau` | 6644 | 226145 | `editors.init``, ``editors.openLayoutEditor``, ``editors.openFixtureSelectionWizard``, ``editors.openGroupEditor``, ``editors.openFaderEditor``, ``editors.openPlaybackStoreModal``, ``editors.getLaserSelectionInfo``, ``editors.isLaserSelection``, ``editors.openLaserFrameEditor``, ``editors.openLaserPresetEditorModal``, ``editors.openLaserPresetPicker``, ``editors.openEffectPresetPicker` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Effects.luau` | 1740 | 61531 | `fx.init``, ``fx.isRunning``, ``fx.start``, ``fx.stop``, ``fx._finalizeStop``, ``fx.layerSelections``, ``fx.toggle``, ``fx.startHold``, ``fx.stopHold``, ``fx.toggleFade``, ``fx.startFlash``, ``fx.stopAll` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Encoders.luau` | 1674 | 58380 | `encoders.init``, ``encoders.mount``, ``obj.applyLocale``, ``obj.refresh` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Fixtures.luau` | 5338 | 175713 | `engine.init``, ``engine.setReducer``, ``engine.getFixtureFolder``, ``engine.rescanFixture``, ``engine.flushHoistOffsets``, ``engine.syncHoistOffsetFromServer``, ``engine.getFixtureCategory``, ``engine.getPyroGroups``, ``engine.getAvailableFixtures``, ``engine.getModulesForFixture``, ``engine.getUnits``, ``engine.getDistinctModels` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/FluxImporter.luau` | 885 | 31509 | `fluxImporter.init``, ``fluxImporter.findFluxRoot``, ``fluxImporter.scan``, ``fluxImporter.runImport``, ``fluxImporter.openImportModal` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/GraphEngine.luau` | 770 | 23615 | `graphEngine.init``, ``graphEngine.bakeLut``, ``graphEngine.evaluate``, ``graphEngine.openGraphEditor` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Keybinds.luau` | 966 | 29691 | `keybinds.init``, ``keybinds.getPalettes``, ``keybinds.openMainMenu``, ``keybinds.openPalettesMenu``, ``keybinds.openViewKeybinds``, ``keybinds.openBindModal``, ``keybinds.openFaderBindModal` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Locale.luau` | 1490 | 118148 | `locale.get``, ``locale.getCodes``, ``locale.set``, ``locale.t``, ``locale.tf` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/MacrosEngine.luau` | 533 | 20209 | `macros.init``, ``macros.isRunning``, ``macros.stop``, ``macros.run``, ``macros.runByName``, ``macros.openEditor` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Modals.luau` | 1923 | 59031 | `modals.setLinkedHosts``, ``modals.syncDisplayMode``, ``modals.init``, ``modals.newHost``, ``host._applyOverlayVisibility``, ``host:hasOpenModal``, ``host:getTopTitle``, ``host:closeTop``, ``host:closeAll``, ``host:openCustom``, ``host:openAlert``, ``host:openWait` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/NodeGraph.luau` | 1435 | 59534 | `nodeGraph.init``, ``nodeGraph.openEditor` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/PixelFrameEditor.luau` | 460 | 16076 | `pixelEditor.init``, ``pixelEditor.open` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/PoolPickers.luau` | 1435 | 52102 | `pickers.init``, ``pickers.openShapeDrawer``, ``pickers.openPyroSlotPicker``, ``pickers.openFireworkSlotPicker``, ``pickers.openGoboSlotPicker` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/ProTools.luau` | 1140 | 54411 | `proTools.init``, ``proTools.openAtmosphereModal``, ``proTools.openPatchSheet``, ``proTools.aimSelectionsAtPoint``, ``proTools.openAimModal``, ``proTools.autoBuildStarterShow``, ``proTools.openScreenLockModal``, ``proTools.openCommandPalette``, ``proTools.mountPerfHud``, ``proTools.openStudioAiBuilder` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/PyroEngine.luau` | 848 | 30182 | `pyro.getLaunchPoints``, ``pyro.stopChannel``, ``pyro.killAll``, ``pyro.setPyro``, ``pyro.launchFirework``, ``pyro.init` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Reducer.luau` | 365 | 10210 | `reducer.markLightDirty``, ``reducer.markAllDirty``, ``reducer.getStats``, ``reducer.isEnabled``, ``reducer.shutdown``, ``reducer.setEnabled``, ``reducer.init` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/SecurityAndCommands.luau` | 385 | 16186 | `sec.getLocalRank``, ``sec.applySecurityWalls``, ``sec.showBanner``, ``sec.execute``, ``sec.openManagementModal``, ``sec.init` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Shell.luau` | 3746 | 128629 | `controller.getActiveInstance``, ``controller.init``, ``controller.relayoutDock``, ``controller.getInstances``, ``controller.mountPanel``, ``ctrl.getActiveTabKey``, ``ctrl.getActiveTab``, ``ctrl.getActivePage``, ``ctrl.getActivePageIndex``, ``ctrl.applyLocale``, ``ctrl.setLoadingVisible``, ``ctrl.setCanvasScale` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/State.luau` | 1295 | 39236 | `shared.init``, ``shared.on``, ``shared.emit``, ``shared.sendAction``, ``shared.sendAddonAction``, ``shared.commitShowfile``, ``shared.commitShowfileOp``, ``shared.pushUndo``, ``shared.undoToCommand``, ``shared.undo``, ``shared.refreshMastersCache``, ``shared.getSpeedmasterState` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Steps.luau` | 361 | 10678 | `stepEngine.init``, ``stepEngine.getCumulativeTimes``, ``stepEngine.isRunning``, ``stepEngine.trigger``, ``stepEngine.stop``, ``stepEngine.stopAll``, ``stepEngine.update` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine.luau` | 39 | 1191 | `TD.newNetwork``, ``TD.listImplementedOperators``, ``TD.getRegistrySummary` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPAudioDSP.luau` | 172 | 8409 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPBase.luau` | 41 | 1870 | `CHOPBase.new``, ``CHOPBase.first``, ``CHOPBase.biquadStep` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPGenerators.luau` | 89 | 8536 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPMathControl.luau` | 144 | 12891 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/chop/CHOPRouting.luau` | 27 | 6451 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPBase.luau` | 31 | 2095 | `POPBase.new``, ``POPBase.clone``, ``POPBase.createPointCloudRenderer` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPGenerators.luau` | 20 | 5611 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPMathForces.luau` | 23 | 6115 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/pop/POPTopology.luau` | 17 | 2873 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPBase.luau` | 55 | 2939 | `SOPBase.empty``, ``SOPBase.clone``, ``SOPBase.bounds``, ``SOPBase.createLiveMeshRenderer` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPDeformers.luau` | 46 | 4798 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPPrimitives.luau` | 42 | 9942 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/sop/SOPTopology.luau` | 20 | 6016 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCHOP.luau` | 9 | 348 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDColors.luau` | 105 | 3266 | `TDColors.toColor3``, ``TDColors.getFamilyColor3``, ``TDColors.luminance``, ``TDColors.rgbToHsv``, ``TDColors.hsvToRgb``, ``TDColors.tonemapACES``, ``TDColors.srgbToLinear``, ``TDColors.linearToSrgb``, ``TDColors.gradeLevel` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCOMP.luau` | 287 | 13247 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDCore.luau` | 234 | 8081 | `TDCore.registerOperator``, ``TDCore.getOperatorDef``, ``TDCore.listRegisteredOperators``, ``OpMT:par``, ``OpMT:setPar``, ``OpMT:bindPar``, ``OpMT:unbindPar``, ``OpMT:bindExpr``, ``OpMT:connectInput``, ``OpMT:getInput``, ``OpMT:markDirty``, ``OpMT:cook` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDDAT.luau` | 221 | 8927 | `TDDAT.fromTable``, ``TDDAT.fromText` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDMAT.luau` | 80 | 5297 | `TDMAT.applyStageColorGrade` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDOperatorRegistry.luau` | 28 | 1317 | `TDOperatorRegistry.getByFamily` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDPalettePresets.luau` | 171 | 9294 | `Presets.getById` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDParallel.luau` | 44 | 1658 | `TDParallel.partitionRows``, ``TDParallel.runBandKernel``, ``TDParallel.createActorPool` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDPOP.luau` | 8 | 302 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDSOP.luau` | 8 | 299 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/TDTOP.luau` | 10 | 433 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPBase.luau` | 183 | 7645 | `TOPBase.alloc``, ``TOPBase.clampByte``, ``TOPBase.smoothstep``, ``TOPBase.sample``, ``TOPBase.cellular2D``, ``TOPBase.boxBlur``, ``TOPBase.convolve3x3``, ``TOPBase.createRobloxDisplayTarget` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPColor.luau` | 270 | 15787 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPComposite.luau` | 114 | 7436 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPFilters.luau` | 236 | 14161 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPGenerators.luau` | 372 | 19497 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPPaletteFilters.luau` | 171 | 10373 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDEngine/top/TOPTransform.luau` | 436 | 19745 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDParallelWorker.client.luau` | 81 | 2382 | (data / presets / bootstrap) |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/TDRuntime.luau` | 820 | 29374 | `tdRuntime.getEngine``, ``tdRuntime.compileGraph``, ``tdRuntime.stop``, ``tdRuntime.stopAll``, ``tdRuntime.isTDGraph``, ``tdRuntime.isPlaying``, ``tdRuntime.play``, ``tdRuntime.createPreviewRunner``, ``tdRuntime.applyRemote``, ``tdRuntime.init` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Timecode.luau` | 478 | 14697 | `timecode.init``, ``timecode.start``, ``timecode.pause``, ``timecode.stop``, ``timecode.toggle``, ``timecode.seek``, ``timecode.updateTimelineData``, ``timecode.getState``, ``timecode.isPlaying``, ``timecode.stopAll``, ``timecode.step` |
+| `src/Stages/Main/Runtime/ConsoleApp/Modules/Window.luau` | 7144 | 270705 | `windowMod.init``, ``windowMod.render` |
+| `src/Stages/Main/Runtime/ServerHost.luau` | 2996 | 106182 | `server.start` |
+| **Total (91 files)** | **71352** | **3365600** | |
