@@ -1,0 +1,16 @@
+# Roblox Studio lock and temp files
+*.rbxl.lock
+*.rbxlx.lock
+*.lock
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local environment / secrets
+.env
+.env.*
+*.pat
+*.token
