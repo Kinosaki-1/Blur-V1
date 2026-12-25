@@ -2,7 +2,7 @@
 
 Free, unobfuscated, open-source stage lighting and live show control suite for Roblox Studio, released under the **GNU General Public License v3.0 (GPL-3.0)**.
 
-Copyright (C) 2026 Johan (J-ohan1)
+Copyright (C) 2026 Kinosaki (Kinosaki-1)
 
 ## Highlights
 
