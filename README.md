@@ -8,6 +8,7 @@ Copyright (C) 2026 Kinosaki (Kinosaki-1)
 
 - **Fixtures & Auto-Detection:** Moving profiles, washes, PARs, blinders, strobes, LED pixel bars/matrices, displays, modular `use`-folder specs, and automatic Reducer light batching.
 - **Programmer & Effects:** Multi-group selection, `Blurtricks`, `Align`, `Park`, `Freeze`, `Blind`, `Stomp`, `MIB`, `Oops`, waveform effects, steps, playbacks, timecode, and macros.
+- **Interactive Onboarding & Lessons:** Client-only 11-language starter walkthrough, smooth `UIStroke` guidance, startup dependency checker, and **45 interactive Lessons** built into `Tools -> Lessons`.
 - **Lasers:** 150 built-in presets across 12 categories with pooled `Beam` rendering (`rays`, `sheet`, `hybrid`).
 - **Pyro & Fireworks:** 21 pyro presets (including Wavo FX), 14 firework presets, and 9 OmegaFX sequence modes.
 - **Visual Node Engine:** 7-family TouchDesigner-inspired graph (`COMP`, `TOP`, `CHOP`, `SOP`, `POP`, `DAT`, `MAT`, 513 registered operators in registry) with cycle detection and 5 display mapping modes.

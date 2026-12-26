@@ -391,6 +391,7 @@ function canvasMod.mount(board, modalHost, hooks)
 		}
 		drawCatcher.Visible = true
 		updateDrawPreview(fromSync)
+		if not fromSync then shared.emit('tutorialDrawStarted', kind) end
 	end
 
 	shared.on('canvasDrawSync', function(sender, syncedDs)
@@ -430,6 +431,7 @@ function canvasMod.mount(board, modalHost, hooks)
 		if ds.mode == 'new' then
 			local kind = ds.kind
 			obj.cancelDraw()
+			shared.emit('tutorialDrawAccepted')
 			modalHost:openTextInput({
 				title = `making a new {kind} window`,
 				subtitle = 'input a name for it',
@@ -454,6 +456,7 @@ function canvasMod.mount(board, modalHost, hooks)
 								slots = {},
 							},
 						})
+						if ok then shared.emit('tutorialWindowCreated') end
 						if not ok then
 							modalHost:openAlert('invalid placement', 'that canvas area was just taken or removed')
 						end
@@ -525,6 +528,7 @@ function canvasMod.mount(board, modalHost, hooks)
 
 			if stopDragTracking then stopDragTracking() end
 			stopDragTracking = common.startDragTracking(area, updateDragFromPoint)
+			shared.emit('tutorialDragging', true)
 		end
 	end)
 
@@ -535,6 +539,7 @@ function canvasMod.mount(board, modalHost, hooks)
 				stopDragTracking()
 				stopDragTracking = nil
 			end
+			shared.emit('tutorialDragging', false, obj.drawState ~= nil and obj.drawState.valid == true)
 		end
 	end)
 
@@ -577,6 +582,7 @@ function canvasMod.mount(board, modalHost, hooks)
 			return
 		end
 		local lt = shared.locale and shared.locale.t or function(s) return s end
+		shared.emit('tutorialGridPickerOpened')
 		modalHost:openGridPicker({
 			title = lt('new window'),
 			subtitle = lt('choose a window kind'),

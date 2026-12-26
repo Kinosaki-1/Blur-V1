@@ -3309,6 +3309,13 @@ function editors.openEffectEditor(modalHost, existingSlot, startSlotPicker, onSa
 				openSelf(true)
 			end
 		end)
+		layerHdr.MouseButton2Click:Connect(function()
+			if #draft.layers > 1 then
+				activeLayerIdx = ((activeLayerIdx - 2) % #draft.layers) + 1
+				modalHost:closeTop(true)
+				openSelf(true)
+			end
+		end)
 
 		local delLayer = Instance.new('ImageButton')
 		delLayer.Position = UDim2.fromOffset(26, 94)
@@ -3485,33 +3492,16 @@ function editors.openEffectEditor(modalHost, existingSlot, startSlotPicker, onSa
 						{
 							label = 'choose saved group',
 							onClick = function()
-								local savedGroups = collectShowfileGroups()
-								if #savedGroups == 0 then
-									modalHost:openAlert('no groups', 'create a group in a groups window first')
-									return
-								end
-								local gItems = {}
-								for _, sg in savedGroups do
-									local nUnits = #fixtureEngine.resolveSelections(sg.selections, false)
-									table.insert(gItems, {
-										label = `{sg.name} ({nUnits})`,
-										value = sg,
-									})
-								end
-								modalHost:openGridPicker({
-									title = 'choose group',
-									items = gItems,
-									cols = 3,
-									fillRows = 4,
-									confirm = true,
-									onSelect = function(picked)
-										if picked and picked.selections then
-											layer.group = common.deepCopy(picked.selections)
+								if startSlotPicker then
+									modalHost:closeAll()
+									startSlotPicker('group', type(layer.group) == 'string' and layer.group or nil, function(pickedPath)
+										if pickedPath then
+											layer.group = pickedPath
 											sanitizeAttrForGroup(layer, layer.group)
-											reopen()
 										end
-									end,
-								})
+										reopen()
+									end)
+								end
 							end,
 						},
 						{
@@ -6033,7 +6023,7 @@ function editors.openRecipeEditor(modalHost, existingRecipes, startSlotPicker, o
 	local function openSelf(noAnim)
 		local modal = modalHost:openCustom({
 			title = 'dynamic recipes (self-updating presets)',
-			subtitle = 'combine Group + Presets + MAtricks; editing presets auto-updates this playback',
+			subtitle = 'combine Group + Presets + Blurtricks; editing presets auto-updates this playback',
 			width = 940,
 			height = 560,
 			noAnim = noAnim == true,

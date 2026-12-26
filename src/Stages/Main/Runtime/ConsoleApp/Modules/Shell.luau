@@ -2505,6 +2505,7 @@ function controller.mountPanel(surfaceGui, panelIndex)
 		menuMarkR.AnchorPoint = Vector2.new(1, 0.5)
 		menuMarkR.Position = UDim2.new(1, -12, 0.5, 1)
 		updateHeaderHeight()
+		shared.emit('tutorialMenuOpened', target)
 		if not fromSync and (shared.displayMode or 'extend') == 'duplicate' then
 			for _, inst in instances do
 				if inst ~= ctrl and inst.setMenuOpen then
@@ -2536,6 +2537,7 @@ function controller.mountPanel(surfaceGui, panelIndex)
 		tabMarkR.AnchorPoint = Vector2.new(1, 0.5)
 		tabMarkR.Position = UDim2.new(1, -12, 0.5, 1)
 		updateHeaderHeight()
+		shared.emit('tutorialTabsOpened', target)
 		if not fromSync and (shared.displayMode or 'extend') == 'duplicate' then
 			for _, inst in instances do
 				if inst ~= ctrl and inst.setTabsOpen then
@@ -3905,6 +3907,44 @@ function controller.mountPanel(surfaceGui, panelIndex)
 			if startupLayer.Parent then startupLayer:Destroy() end
 			if startPress.Parent then startPress:Destroy() end
 			common.tween(topHeader, 0.42, {Position = UDim2.fromOffset(14, 14)}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+			local tutMod = script.Parent:FindFirstChild('TutorialEngine')
+			if tutMod then
+				local okT, tut = pcall(require, tutMod)
+				if okT and tut then
+					local tutRefs = {
+						tabsBtn = tabsBtn,
+						tabsScroll = tabsScroll,
+						menuDropBtn = menuDropBtn,
+						menuDrawer = menuPane,
+						selBtn = selBtn,
+						clrBtn = clrBtn,
+						encBtn = encBtn,
+						toolsBtn = toolsBtn,
+						p2Vp = p2Vp,
+						p2Lang = p2Lang,
+						drawOkBtn = drawOkBtn,
+						getActivePage = function()
+							return ctrl.getActivePage and ctrl.getActivePage() or shared.getActivePage()
+						end,
+						ensureCanvas = function()
+							if ctrl.view ~= 'canvas' and ctrl.setView then
+								ctrl.setView('canvas')
+							end
+						end,
+					}
+					shared.openTutorial = function()
+						tut.openLanguageAndStart(board, shared, common, tutRefs)
+					end
+					shared.openLessons = function()
+						tut.openLessonsHub(board, shared, common, tutRefs, modalHost)
+					end
+					if panelIndex == 1 and tut.shouldAutoShow() then
+						task.delay(0.35, function()
+							tut.openLanguageAndStart(board, shared, common, tutRefs)
+						end)
+					end
+				end
+			end
 		end)
 	end
 

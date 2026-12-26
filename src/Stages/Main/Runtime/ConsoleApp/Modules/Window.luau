@@ -425,6 +425,7 @@ function windowMod.render(win, ctx)
 			return
 		end
 		local cw = getLiveWin()
+		shared.emit('tutorialWindowMenuOpened', winKind)
 		ctx.modalHost:openMenu(`'{cw.name}' {cw.kind} window`, 'what would you like to do?', {
 			{
 				label = 'rename',
