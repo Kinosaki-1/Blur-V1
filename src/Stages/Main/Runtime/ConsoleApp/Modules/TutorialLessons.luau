@@ -273,7 +273,7 @@ local lessons = {
 		},
 	},
 	{
-		id = 'cascade_3d', num = 26, category = 'Effects & 3D Cascading', level = 'Advanced',
+		id = 'cascade_3d', needs = {'cascade'}, num = 26, category = 'Effects & 3D Cascading', level = 'Advanced',
 		title = '3D Cascading (Spatial Ripple Engine)',
 		summary = 'Drop 3D point emitters in a mini stage viewport and radiate color/dimmer ripples!',
 		steps = {
@@ -354,7 +354,7 @@ local lessons = {
 		},
 	},
 	{
-		id = 'macros_engine', num = 34, category = 'Cues, Playbacks & Timecode', level = 'Intermediate',
+		id = 'macros_engine', needs = {'macros'}, num = 34, category = 'Cues, Playbacks & Timecode', level = 'Intermediate',
 		title = 'Macros (Step & Node Automation)',
 		summary = 'Chain blackout, BPM waits, pyro bursts, songs, and chat commands into 1 button.',
 		steps = {
@@ -376,7 +376,7 @@ local lessons = {
 		},
 	},
 	{
-		id = 'laser_presets_vlj', num = 36, category = 'Lasers, Pyro & Visuals', level = 'Intermediate',
+		id = 'laser_presets_vlj', needs = {'lasers'}, num = 36, category = 'Lasers, Pyro & Visuals', level = 'Intermediate',
 		title = '150 Laser Presets & VLJ Beat Auto-Sync',
 		summary = 'Trigger 150 built-in laser shapes and auto-cycle them on the beat with VLJ.',
 		steps = {
@@ -385,7 +385,7 @@ local lessons = {
 		},
 	},
 	{
-		id = 'td_node_visuals', num = 37, category = 'Lasers, Pyro & Visuals', level = 'Advanced',
+		id = 'td_node_visuals', needs = {'visuals'}, num = 37, category = 'Lasers, Pyro & Visuals', level = 'Advanced',
 		title = 'Node-Based Display Visuals (513-Op Graph)',
 		summary = 'Build procedural 2D shaders, 3D SOP meshes, and POP particle clouds on LED walls!',
 		steps = {
@@ -395,7 +395,7 @@ local lessons = {
 		},
 	},
 	{
-		id = 'audio_songs_mixer', num = 38, category = 'Lasers, Pyro & Visuals', level = 'Beginner',
+		id = 'audio_songs_mixer', needs = {'audio'}, num = 38, category = 'Lasers, Pyro & Visuals', level = 'Beginner',
 		title = 'Audio: Songs, Pitch/Speed & Speaker Mixer',
 		summary = 'Play songs with live Pitch/Speed controls and route Main vs Subwoofer speakers.',
 		steps = {
@@ -413,7 +413,7 @@ local lessons = {
 		},
 	},
 	{
-		id = 'pyro_fireworks', num = 40, category = 'Lasers, Pyro & Visuals', level = 'Beginner',
+		id = 'pyro_fireworks', needs = {'pyro'}, num = 40, category = 'Lasers, Pyro & Visuals', level = 'Beginner',
 		title = 'Pyro & OmegaFX Fireworks',
 		summary = 'Fire CO2 jets, flame bursts, sparkulars, and multi-shot aerial fireworks.',
 		steps = {
@@ -435,7 +435,7 @@ local lessons = {
 	-- CATEGORY 8: CROWD, CAMS, KEYBINDS, SECURITY & DATA (42 - 45)
 	-- =========================================================================
 	{
-		id = 'broadcast_cams', num = 42, category = 'Crowd, Broadcast & Security', level = 'Intermediate',
+		id = 'broadcast_cams', needs = {'cams'}, num = 42, category = 'Crowd, Broadcast & Security', level = 'Intermediate',
 		title = 'Broadcast Cams & Camera Transitions',
 		summary = 'Direct live camera cuts, smooth sweeps, FOV, shake, and Depth of Field.',
 		steps = {
@@ -444,7 +444,7 @@ local lessons = {
 		},
 	},
 	{
-		id = 'crowd_drones', num = 43, category = 'Crowd, Broadcast & Security', level = 'Intermediate',
+		id = 'crowd_drones', needs = {'crowd', 'drones'}, num = 43, category = 'Crowd, Broadcast & Security', level = 'Intermediate',
 		title = 'Crowd Glowsticks & Festival Drone Swarms',
 		summary = 'Sync audience glowstick tools and launch 3D aerial drone formations.',
 		steps = {

@@ -403,8 +403,11 @@ function windowMod.render(win, ctx)
 	end
 
 	local rigRoot = shared.rig or (shared.kitFolder and shared.kitFolder:FindFirstChild('Rig'))
+	local missingPart = common.parts.missingFor(win.kind)
 	if shared.isWindowRestricted and shared.isWindowRestricted(win) then
 		applyWindowOverlay('Restricted')
+	elseif missingPart then
+		-- drawn further down
 	elseif win.kind == 'pyro' and (not rigRoot or not rigRoot:FindFirstChild('pyro') or #rigRoot.pyro:GetChildren() == 0) then
 		applyWindowOverlay('No Fixtures')
 	elseif win.kind == 'firework' and (not rigRoot or not rigRoot:FindFirstChild('fireworks') or #rigRoot.fireworks:GetChildren() == 0) then
@@ -760,7 +763,21 @@ function windowMod.render(win, ctx)
 		reopenSong(false)
 	end
 
-	if win.kind == 'effect' or win.kind == 'group' or win.kind == 'step' or win.kind == 'color' or win.kind == 'position' or win.kind == 'timecode' or win.kind == 'intensity' or win.kind == 'iris' or win.kind == 'gobo' or win.kind == 'gif' or win.kind == 'texture' or win.kind == 'pyro' or win.kind == 'firework' or win.kind == 'songs' or win.kind == 'filter' or win.kind == 'macros' or win.kind == 'blurtricks' or win.kind == 'matricks' then
+	if missingPart then
+		-- the window stays in the show , it works again as soon as the part is back
+		makeFullHeaderBar()
+		local note = Instance.new('TextLabel')
+		note.Position = UDim2.fromOffset(12, 44)
+		note.Size = UDim2.new(1, -24, 1, -52)
+		note.BackgroundTransparency = 1
+		note.FontFace = common.font.semiBold
+		note.Text = `{missingPart.name}: not installed`
+		note.TextColor3 = common.color.textDim
+		note.TextSize = 18
+		note.TextWrapped = true
+		note.ZIndex = 12
+		note.Parent = frame
+	elseif win.kind == 'effect' or win.kind == 'group' or win.kind == 'step' or win.kind == 'color' or win.kind == 'position' or win.kind == 'timecode' or win.kind == 'intensity' or win.kind == 'iris' or win.kind == 'gobo' or win.kind == 'gif' or win.kind == 'texture' or win.kind == 'pyro' or win.kind == 'firework' or win.kind == 'songs' or win.kind == 'filter' or win.kind == 'macros' or win.kind == 'blurtricks' or win.kind == 'matricks' then
 		win.slots = win.slots or {}
 		local pad = 6
 		local innerW = frame.Size.X.Offset - pad * 2
@@ -1206,6 +1223,11 @@ function windowMod.render(win, ctx)
 						else
 							btn.MouseButton1Click:Connect(function()
 								if shared.slotPickMode then return end
+								local slotPart = common.parts.missingFor(win.kind, slot)
+								if slotPart then
+									ctx.modalHost:openAlert('not installed', `this slot needs the part "{slotPart.name}"`)
+									return
+								end
 								if win.kind == 'effect' then
 									effectEngine.toggle(slotKeyFull, slot, true)
 								elseif win.kind == 'group' then
@@ -2063,6 +2085,9 @@ function windowMod.render(win, ctx)
 										end,
 									},
 								}
+								if not common.parts.has('cascade') then
+									table.remove(effCreateOpts, 2)
+								end
 								if hasPixelFixtureSelection() and shared.pixelFrameEditor and shared.pixelFrameEditor.open then
 									table.insert(effCreateOpts, 2, {
 										label = 'pixel frame-by-frame',
@@ -2161,7 +2186,7 @@ function windowMod.render(win, ctx)
 									shared.commitShowfileOp({op = 'setSlot', winId = winId, slotKey = sk, data = data, preferEmpty = true})
 								end)
 							elseif winKind == 'gif' then
-								ctx.modalHost:openMenu('add visual', nil, {
+								local gifOpts = {
 									{
 										label = 'presets',
 										onClick = function()
@@ -2204,7 +2229,11 @@ function windowMod.render(win, ctx)
 											end
 										end,
 									},
-								})
+								}
+								if not common.parts.has('visuals') then
+									gifOpts = {gifOpts[1]}
+								end
+								ctx.modalHost:openMenu('add visual', nil, gifOpts)
 							elseif winKind == 'songs' then
 								openSongSlotEditor(sk, nil, true)
 							elseif winKind == 'filter' then

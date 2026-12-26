@@ -2858,6 +2858,9 @@ end
 
 function editors.openEffectPresetPicker(modalHost, startSlotPicker, onSave)
 	local hasLaser, laserOnly = editors.getLaserSelectionInfo()
+	if not common.parts.has('lasers') then
+		hasLaser, laserOnly = false, false
+	end
 	if laserOnly then
 		editors.openLaserPresetPicker(modalHost, startSlotPicker, onSave)
 		return
@@ -4636,7 +4639,7 @@ function editors.openTimecodeEditor(modalHost, existingSlot, startSlotPicker, on
 
 	local palTitle = Instance.new('TextLabel')
 	palTitle.Position = UDim2.fromOffset(14, 8)
-	palTitle.Size = UDim2.fromOffset(486, 28)
+	palTitle.Size = UDim2.fromOffset(390, 28)
 	palTitle.BackgroundTransparency = 1
 	palTitle.FontFace = common.font.bold
 	palTitle.TextColor3 = common.color.white
@@ -4647,8 +4650,8 @@ function editors.openTimecodeEditor(modalHost, existingSlot, startSlotPicker, on
 	palTitle.Parent = palBar
 
 	local palCatsFrame = Instance.new('Frame')
-	palCatsFrame.Position = UDim2.fromOffset(506, 6)
-	palCatsFrame.Size = UDim2.fromOffset(824, 34)
+	palCatsFrame.Position = UDim2.fromOffset(412, 6)
+	palCatsFrame.Size = UDim2.new(1, -424, 0, 34)
 	palCatsFrame.BackgroundTransparency = 1
 	palCatsFrame.ZIndex = 6
 	palCatsFrame.Parent = palBar
@@ -5159,20 +5162,33 @@ function editors.openTimecodeEditor(modalHost, existingSlot, startSlotPicker, on
 		palGrid.SortOrder = Enum.SortOrder.LayoutOrder
 		palGrid.Parent = palScroll
 
+		local catsLayout = Instance.new('UIListLayout')
+		catsLayout.FillDirection = Enum.FillDirection.Horizontal
+		catsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		catsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		catsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		catsLayout.Padding = UDim.new(0, 5)
+		catsLayout.Parent = palCatsFrame
+
 		local cats = {'all', 'effect', 'position', 'color', 'step', 'intensity', 'iris', 'gobo', 'gif', 'texture', 'song', 'blackout'}
 		for ci, cat in cats do
 			local cb = Instance.new('TextButton')
-			cb.Position = UDim2.fromOffset((ci - 1) * 81, 0)
-			cb.Size = UDim2.fromOffset(77, 32)
+			cb.LayoutOrder = ci
+			cb.AutomaticSize = Enum.AutomaticSize.X
+			cb.Size = UDim2.fromOffset(0, 30)
 			cb.BackgroundColor3 = (filterKind == cat) and common.color.white or common.color.tile
 			cb.AutoButtonColor = false
 			cb.FontFace = common.font.bold
 			cb.Text = lt(cat)
 			cb.TextColor3 = (filterKind == cat) and common.color.black or Color3.fromRGB(224, 228, 236)
-			cb.TextSize = 15
+			cb.TextSize = 14
 			cb.ZIndex = 6
 			cb.Parent = palCatsFrame
 			makeCorner(cb, 8)
+			local cbPad = Instance.new('UIPadding')
+			cbPad.PaddingLeft = UDim.new(0, 10)
+			cbPad.PaddingRight = UDim.new(0, 10)
+			cbPad.Parent = cb
 			cb.MouseButton1Click:Connect(function()
 				filterKind = cat
 				refreshPalette()

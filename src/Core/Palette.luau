@@ -8,11 +8,13 @@
 local tweenService = game:GetService('TweenService')
 local httpService = game:GetService('HttpService')
 local Theme = require(script.Parent.Theme)
+local Parts = require(script.Parent.Parts)
 
 local common = {}
 
 common.version = '1'
 common.theme = Theme
+common.parts = Parts -- which optional parts are installed , see Core/Parts
 
 common.grid = {
 	cols = 16,
@@ -417,6 +419,10 @@ function common.makeIcon(parent, kind, size, col, zIndex)
 		tagColorable(s, true)
 		bar(0.5, 0.78, 0.22, 0.16, 0, 0)
 		bar(0.5, 0.89, 0.56, 0.11, 0, 0.5)
+	elseif kind == 'blocks' then
+		bar(0.5, 0.26, 0.46, 0.34, 0, 0.18)
+		bar(0.25, 0.72, 0.42, 0.34, 0, 0.18)
+		bar(0.75, 0.72, 0.42, 0.34, 0, 0.18)
 	elseif kind == 'layout' then
 
 		for _, pos in {{0.28, 0.28}, {0.72, 0.28}, {0.28, 0.72}, {0.72, 0.72}} do

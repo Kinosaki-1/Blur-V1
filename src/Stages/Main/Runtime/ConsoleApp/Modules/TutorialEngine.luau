@@ -1419,6 +1419,16 @@ function tutorial.openLessonsHub(board, shared, common, refs, modalHost)
 		modalHost:openAlert('lessons unavailable', 'TutorialLessons module could not be loaded')
 		return
 	end
+	-- leave out lessons about parts that are not installed
+	local usable = {}
+	for _, ls in ipairs(list) do
+		local ok = true
+		for _, id in (ls.needs or {}) do
+			ok = ok and common.parts.has(id)
+		end
+		if ok then table.insert(usable, ls) end
+	end
+	list = usable
 
 	local lp = players.LocalPlayer
 	local doneCount = 0

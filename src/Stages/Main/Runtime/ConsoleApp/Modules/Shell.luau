@@ -873,6 +873,28 @@ function controller.mountPanel(surfaceGui, panelIndex)
 	local p2Lang = makeDropBtn(2, 6, 8, 'p2Lang', 'globe', 'language', nil)
 	local p2Addons = makeDropBtn(2, 7, 8, 'p2Addons', 'addons', 'addons', nil)
 	local p2About = makeDropBtn(2, 8, 8, 'p2About', 'question', 'about', nil)
+	local p2Modules = makeDropBtn(2, 8, 8, 'p2Modules', 'blocks', 'modules', nil)
+	do
+		-- nine buttons in this row, keeping full 15px readable text size
+		local row2Widths = {
+			[p2Clock] = 156,
+			[p2Wl] = 172,
+			[p2Sf] = 186,
+			[p2Vp] = 186,
+			[p2Kb] = 186,
+			[p2Lang] = 152,
+			[p2Addons] = 140,
+			[p2Modules] = 152,
+			[p2About] = 150,
+		}
+		local x = 0
+		for _, b in {p2Clock, p2Wl, p2Sf, p2Vp, p2Kb, p2Lang, p2Addons, p2Modules, p2About} do
+			local w = row2Widths[b] or 150
+			b.Position = UDim2.fromOffset(x, 62)
+			b.Size = UDim2.fromOffset(w, 54)
+			x += w + 8
+		end
+	end
 
 	local extrasLayer = Instance.new('Frame')
 	extrasLayer.Name = 'extrasLayer'
@@ -2414,6 +2436,10 @@ function controller.mountPanel(surfaceGui, panelIndex)
 	end
 	ctrl.openSettingsModal = ctrl.openAboutModal
 
+	function ctrl.openModulesModal()
+		require(script.Parent:WaitForChild('PartsScreen')).open(modalHost, shared, common)
+	end
+
 	local extrasCards = {
 		{name = 'viewport', iconKind = 'monitor', x = 91, y = 70, onClick = function() ctrl.openViewportModal() end},
 		{name = 'show file', iconKind = 'showfile', x = 445, y = 70, onClick = function() ctrl.openShowfileModal() end},
@@ -3474,6 +3500,7 @@ function controller.mountPanel(surfaceGui, panelIndex)
 	p2Kb.MouseButton1Click:Connect(function() ctrl.setMenuOpen(false); keybinds.openMainMenu(modalHost) end)
 	p2Lang.MouseButton1Click:Connect(function() ctrl.setMenuOpen(false); ctrl.openLanguageModal() end)
 	p2Addons.MouseButton1Click:Connect(function() ctrl.setMenuOpen(false); ctrl.openAddonsModal() end)
+	p2Modules.MouseButton1Click:Connect(function() ctrl.setMenuOpen(false); ctrl.openModulesModal() end)
 	p2About.MouseButton1Click:Connect(function() ctrl.setMenuOpen(false); ctrl.openAboutModal() end)
 
 	local activeHotkeyModal = nil
@@ -3539,6 +3566,7 @@ function controller.mountPanel(surfaceGui, panelIndex)
 		{btn = p2Kb, name = 'keybinds'},
 		{btn = p2Lang, name = 'language'},
 		{btn = p2Addons, name = 'addons'},
+		{btn = p2Modules, name = 'modules'},
 		{btn = p2About, name = 'about'},
 	} do
 		pair.btn.MouseButton2Click:Connect(function()

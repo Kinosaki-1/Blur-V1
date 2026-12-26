@@ -36,11 +36,11 @@ macros.ACTION_KINDS = {
 	{kind = 'color',    label = 'Set Color (R,G,B)', defaultArg = '255,255,255'},
 	{kind = 'sweep',    label = 'Set Sweep L/H (L:R,G,B)', defaultArg = 'L:255,60,120'},
 	{kind = 'slot',     label = 'Trigger Pool Slot (Window/Slot)', defaultArg = ''},
-	{kind = 'pyro',     label = 'Pyro Pulse (presetId)', defaultArg = 'co2_jet'},
-	{kind = 'firework', label = 'Firework Launch (shape/omega)', defaultArg = 'star'},
-	{kind = 'song',     label = 'Play Song (Audio ID)', defaultArg = '110636313131368'},
-	{kind = 'cam',      label = 'Cut Cam (Cam Name)', defaultArg = 'Cam_1_Front'},
-	{kind = 'drone',    label = 'Drone Action (launch/rth/morph)', defaultArg = 'morph:sphere'},
+	{kind = 'pyro',     label = 'Pyro Pulse (presetId)', defaultArg = 'co2_jet', part = 'pyro'},
+	{kind = 'firework', label = 'Firework Launch (shape/omega)', defaultArg = 'star', part = 'pyro'},
+	{kind = 'song',     label = 'Play Song (Audio ID)', defaultArg = '110636313131368', part = 'audio'},
+	{kind = 'cam',      label = 'Cut Cam (Cam Name)', defaultArg = 'Cam_1_Front', part = 'cams'},
+	{kind = 'drone',    label = 'Drone Action (launch/rth/morph)', defaultArg = 'morph:sphere', part = 'drones'},
 	{kind = 'command',  label = 'Run Show Command (;...)', defaultArg = ';announce SHOWTIME'},
 }
 
@@ -434,6 +434,7 @@ function macros.openEditor(modalHost, existingSlot, onSave)
 		addStepBtn.MouseButton1Click:Connect(function()
 			local opts = {}
 			for _, ak in ipairs(macros.ACTION_KINDS) do
+				if ak.part and not common.parts.has(ak.part) then continue end
 				table.insert(opts, {
 					label = ak.label,
 					onClick = function()

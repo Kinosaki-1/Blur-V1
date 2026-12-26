@@ -586,7 +586,7 @@ function canvasMod.mount(board, modalHost, hooks)
 		modalHost:openGridPicker({
 			title = lt('new window'),
 			subtitle = lt('choose a window kind'),
-			items = common.windowKinds,
+			items = common.parts.windowKinds(common.windowKinds),
 			fillRows = 3,
 			onSelect = function(kind)
 				obj.beginDraw('new', kind, nil)

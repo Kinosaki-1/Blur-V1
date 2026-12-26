@@ -1585,7 +1585,8 @@ end
 
 function addonsUi.openAboutModal(modalHost, ctrl, initialOpts)
 	initialOpts = initialOpts or {}
-	local activeSection = (initialOpts.section == 'docs') and 'docs' or 'credits'
+	local hasDocs = common.parts.has('docs')
+	local activeSection = (initialOpts.section == 'docs' and hasDocs) and 'docs' or 'credits'
 	local headerCollapsed = false
 	local docsBuilt = false
 	local docsHandle = nil
@@ -1703,6 +1704,8 @@ function addonsUi.openAboutModal(modalHost, ctrl, initialOpts)
 	local docTabBtn, docTabStroke = makeTopBtn('docsTabBtn', tc(lt('docs')), -248, 86, 2)
 	local dispTabBtn, dispTabStroke = makeTopBtn('displayTabBtn', 'display', -148, 92, 2)
 	local impBtn = makeTopBtn('importLegacyBtn', tc(lt('import legacy kit')), 0, 140, 2)
+	docTabBtn.Visible = hasDocs
+	impBtn.Visible = common.parts.has('flux')
 
 	local rayBtn, rayStroke = makeTopBtn('rayToggleBtn', 'Individual Raycast: OFF', -164, 214, 39)
 	local redBtn, redStroke = makeTopBtn('reducerToggleBtn', 'Reducer: ON', 0, 156, 39)

@@ -13,7 +13,7 @@ Copyright (C) 2026 Kinosaki (Kinosaki-1)
 - **Pyro & Fireworks:** 21 pyro presets (including Wavo FX), 14 firework presets, and 9 OmegaFX sequence modes.
 - **Visual Node Engine:** 7-family TouchDesigner-inspired graph (`COMP`, `TOP`, `CHOP`, `SOP`, `POP`, `DAT`, `MAT`, 513 registered operators in registry) with cycle detection and 5 display mapping modes.
 - **Stage Hardware:** Chain hoists, festival drone swarms, crowd glowstick `Tool` sync (11 effects/sweeps), and Broadcast Cams with respawn camera restoration.
-- **Console & Security:** 16x8 modular grid, 11 languages, Lighting baseline restore, DataStore 4 MB / 50-char guards, `;` command prefix, role-based access control, `Rig.security` barriers, and Flux-to-Blur importer.
+- **Console & Security:** 16x8 modular grid, 12 languages, Lighting baseline restore, DataStore 4 MB / 50-char guards, `;` command prefix, role-based access control, `Rig.security` barriers, and Flux-to-Blur importer.
 
 ## Repository Structure
 
@@ -23,8 +23,9 @@ Blur-V1/
 ├── NOTICE          # Copyright, GPL-3.0, and bundled asset notices
 ├── CONTRIBUTING.md # Contribution guidelines (GPL-3.0 inbound=outbound)
 ├── README.md       # Project overview
+├── PARTS.md        # Modular parts guide (what can be removed cleanly)
 ├── DOCS.md         # Complete setup, architecture, API, and tester guide
-└── src/            # All 91 exported Luau source files from Workspace.Blur
+└── src/            # All 93 exported Luau source files from Workspace.Blur
 ```
 
 ## Community & Support

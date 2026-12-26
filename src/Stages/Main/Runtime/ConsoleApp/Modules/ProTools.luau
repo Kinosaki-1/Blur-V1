@@ -749,6 +749,8 @@ function proTools.autoBuildStarterShow(modalHost)
 			end
 		end
 	end
+	common.parts.trimTab(sf.tabs[tab1Name])
+	common.parts.trimTab(sf.tabs[tab2Name])
 	sf.activeTab = tab1Name
 	sf.activePage = 1
 	shared.commitShowfile()
@@ -812,12 +814,14 @@ function proTools.openCommandPalette(modalHost, ctrl)
 		table.insert(entries, {kind = kind, title = title, sub = sub or '', search = (kind .. ' ' .. title .. ' ' .. (sub or '')):lower(), run = runFn})
 	end
 
-	addCmd('Tool', 'Lessons (45 Interactive Tutorials)', 'Step-by-step guides from Beginner to Advanced', function()
-		if shared.openLessons then shared.openLessons() end
-	end)
-	addCmd('Tool', 'Redo Starter Tutorial', 'Replay the first-time onboarding walkthrough', function()
-		if shared.openTutorial then shared.openTutorial() end
-	end)
+	if common.parts.has('tutorial') then
+		addCmd('Tool', 'Lessons (45 Interactive Tutorials)', 'Step-by-step guides from Beginner to Advanced', function()
+			if shared.openLessons then shared.openLessons() end
+		end)
+		addCmd('Tool', 'Redo Starter Tutorial', 'Replay the first-time onboarding walkthrough', function()
+			if shared.openTutorial then shared.openTutorial() end
+		end)
+	end
 	addCmd('Tool', shared.showModeLocked and 'Unlock Layout (Exit Show Mode)' or 'Lock Layout (Show Mode)', 'prevent accidental window drag/delete', function()
 		shared.showModeLocked = not shared.showModeLocked
 		shared.emit('showModeChanged')

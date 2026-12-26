@@ -984,7 +984,7 @@ function modals.newHost(board, onModalStateChange)
 	}
 
 	function host:openHelp(helpKey, customTitle, customText)
-		if customText == nil and shared and shared.addonsUi and shared.addonsUi.openAboutModal then
+		if customText == nil and common.parts.has('docs') and shared and shared.addonsUi and shared.addonsUi.openAboutModal then
 			local kLower = string.lower(tostring(helpKey or 'overview'))
 			local topicId = HELP_TO_DOC[kLower] or 'overview'
 			shared.addonsUi.openAboutModal(self, nil, {

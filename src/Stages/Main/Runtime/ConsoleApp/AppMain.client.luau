@@ -316,6 +316,7 @@ local function executeKeybind(binding, phase)
 		elseif binding.target == 'hoists' then
 			if not shared.hasScope or shared.hasScope('hoists') then tFn('hoists', {'hoists'}, primary.openHoistModal) end
 		elseif binding.target == 'addons' then tFn('addons', {'other'}, primary.openAddonsModal)
+		elseif binding.target == 'modules' then tFn('modules', {'modules'}, primary.openModulesModal)
 		elseif binding.target == 'settings' or binding.target == 'about' then tFn('about', {'about'}, primary.openSettingsModal)
 		elseif binding.target == 'gradient' then tFn('addons', {'other'}, function() primary.openAddonsModal('themes') end)
 		elseif binding.target == 'record' and primary.toggleRecord then primary.toggleRecord()

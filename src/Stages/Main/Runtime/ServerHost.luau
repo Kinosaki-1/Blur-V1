@@ -19,7 +19,7 @@ local runService = game:GetService('RunService')
 local kitFolder = script.Parent.Parent
 local blurRoot = kitFolder.Parent.Parent
 local common = require(blurRoot.Core.Palette)
-local presetShowfile = require(blurRoot.Core.DefaultShow)
+local presetShowfile = common.parts.trimShow(require(blurRoot.Core.DefaultShow))
 local addonsCatalog = require(blurRoot.Core.AddonCatalog)
 local remotes = kitFolder.Net
 
@@ -75,7 +75,7 @@ local function loadOptions()
 		return opts
 	end
 	return {
-		whitelist = {methods = {'public'}, details = {users = {}, group = {id = 0, rank = 0}, gamepass = 0, asset = 0}, security = true},
+		whitelist = {methods = {'users'}, details = {users = {}, group = {id = 0, rank = 0}, gamepass = 0, asset = 0}, security = true},
 		showfile = {name = 'show', autosave = false, users = {}},
 		fixtures = {beams = true},
 		canvas = {wallpaper = '', wallpaperTransparency = 0.65, startDocked = false},
@@ -85,7 +85,7 @@ end
 
 local function isWhitelistedByConfig(plr)
 	local wl = state.options.whitelist or {}
-	local methods = wl.methods or {'public'}
+	local methods = wl.methods or {'users'}
 	local details = wl.details or {}
 
 	for _, rawMethod in methods do

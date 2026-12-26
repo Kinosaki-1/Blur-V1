@@ -34,7 +34,7 @@
 
 type AuthMethod = "public" | "users" | "group" | "gamepass" | "asset"
 type PlayerRef  = number | string
-type LocaleCode = "en" | "es" | "fr" | "de" | "pt"
+type LocaleCode = "en" | "es" | "fr" | "de" | "pt" | "ru" | "hi" | "ro" | "zh" | "tr" | "id" | "nl"
 
 -- STEP 1: Choose how people get access ("public", "users", "group", "gamepass", "asset")
 local AUTH_METHODS: { AuthMethod } = { "users" }

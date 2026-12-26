@@ -24,6 +24,7 @@ local engine = {}
 local shared = nil
 local common = nil
 local reducer = nil
+local subFolderGroups = {}
 local registry = {}
 local catalogOrder = {}
 local units = {}
@@ -2297,7 +2298,7 @@ function engine.init(sharedMod, commonMod)
 		return true
 	end
 
-	local subFolderGroups = {}
+	subFolderGroups = {}
 	local function scanTypeFolder(fName, def, typeFolder, catName, groupTag)
 		local models = {}
 		local subFolders = {}
