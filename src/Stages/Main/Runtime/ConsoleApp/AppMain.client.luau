@@ -135,6 +135,7 @@ if type(initData.camState) == 'table' then
 end
 shared.clockHour = initData.clockHour or 14
 shared.options = initData.options or shared.options
+shared.depChecks = type(initData.depChecks) == 'table' and initData.depChecks or {}
 shared.faderValues = initData.faderValues or {}
 shared.hoists = initData.hoists or {}
 shared.activeHoistGroups = initData.activeHoistGroups or {}
@@ -151,6 +152,17 @@ shared.activeGifSlots = initData.activeGifSlots or {}
 localeMod.set((shared.options.locale and shared.options.locale.default) or 'en')
 for winId, bpm in (initData.bpmValues or {}) do
 	shared.bpmStates[winId] = {bpm = bpm, lastBeat = os.clock(), taps = {}}
+end
+for fKey, sp in (initData.speedStates or {}) do
+	if type(sp) == 'table' then
+		shared.speedStates[fKey] = {
+			bpm = tonumber(sp.bpm) or 120,
+			mult = tonumber(sp.mult) or 1.0,
+			paused = sp.paused == true,
+			tapTimes = {},
+		}
+		shared.faderValues[fKey] = tonumber(sp.bpm) or 120
+	end
 end
 for winId, st in (initData.clockStates or {}) do
 	shared.clockStates[winId] = st

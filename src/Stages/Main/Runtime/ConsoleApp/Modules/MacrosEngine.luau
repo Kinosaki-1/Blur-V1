@@ -87,7 +87,7 @@ local function executeStep(step)
 		local low = arg:lower()
 		local nextVal = (low == 'on' or low == 'true') and true or ((low == 'off' or low == 'false') and false or (not shared.blackout))
 		shared.blackout = nextVal
-		shared.sendAction('blackout', {value = nextVal})
+		shared.sendAction('blackout', nextVal)
 		shared.emit('blackoutChanged', nextVal)
 		if fixtureEngine and fixtureEngine.refreshAll then fixtureEngine.refreshAll() end
 	elseif kind == 'attr' then
@@ -273,7 +273,7 @@ local function executeMacroGraph(macroKey, tok, graph)
 				local m = tostring(p.mode or 'toggle')
 				local nv = (m == 'on') and true or ((m == 'off') and false or (not shared.blackout))
 				shared.blackout = nv
-				shared.sendAction('blackout', {value = nv})
+				shared.sendAction('blackout', nv)
 				shared.emit('blackoutChanged', nv)
 				if fixtureEngine and fixtureEngine.refreshAll then fixtureEngine.refreshAll() end
 			end

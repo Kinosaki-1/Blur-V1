@@ -169,6 +169,7 @@ function sec.showBanner(msg)
 end
 
 function sec.execute(rawCmd)
+	if not (shared and shared.unlocked) then return false end
 	local clean = tostring(rawCmd or ''):gsub('^%s+', ''):gsub('%s+$', '')
 	local firstChar = clean:sub(1, 1)
 	if firstChar == ';' or firstChar == ':' then clean = clean:sub(2) end
@@ -177,11 +178,22 @@ function sec.execute(rawCmd)
 	cmd = cmd:lower()
 	rest = rest or ''
 
-	if cmd == 'fly' then setFly(not flyActive); return true
-	elseif cmd == 'unfly' then setFly(false); return true
-	elseif cmd == 'noclip' then setNoclip(not noclipActive); return true
-	elseif cmd == 'clip' then setNoclip(false); return true
+	local isAdmin = (shared.can and shared.can('manageWhitelist')) or (shared.perms and (shared.perms.isOwner or shared.perms.fullControl))
+
+	if cmd == 'fly' then
+		if not isAdmin then return false end
+		setFly(not flyActive); return true
+	elseif cmd == 'unfly' then
+		if not isAdmin then return false end
+		setFly(false); return true
+	elseif cmd == 'noclip' then
+		if not isAdmin then return false end
+		setNoclip(not noclipActive); return true
+	elseif cmd == 'clip' then
+		if not isAdmin then return false end
+		setNoclip(false); return true
 	elseif cmd == 'blackout' then
+		if shared.can and not shared.can('blackout') then return false end
 		shared.blackout = not shared.blackout
 		shared.sendAction('blackout', shared.blackout)
 		shared.emit('blackoutChanged', shared.blackout)
@@ -195,12 +207,14 @@ function sec.execute(rawCmd)
 		end
 		return true
 	elseif cmd == 'cam' and #rest > 0 and camsEngine then
+		if shared.hasScope and not shared.hasScope('cams') then return false end
 		camsEngine.setWatching(true)
 		camsEngine.triggerCue('cmd_cam_' .. rest, {name = rest, fromCam = rest, toCam = rest, ease = 'cut', fov = 70, targetMode = 'stage'}, true)
 		return true
 	elseif cmd == 'macro' and #rest > 0 and macrosEngine then
 		return macrosEngine.runByName(rest)
 	elseif cmd == 'announce' or cmd == 'h' or cmd == 'kick' or cmd == 'tp' or cmd == 'bring' or cmd == 'god' or cmd == 'respawn' or cmd == 're' or cmd == 'speed' or cmd == 'lockserver' or cmd == 'unlockserver' then
+		if not isAdmin then return false end
 		shared.sendAddonAction('command', {cmd = cmd, arg = rest})
 		return true
 	end
@@ -375,7 +389,7 @@ function sec.init(deps)
 	end
 	pcall(function()
 		textChat.SendingMessage:Connect(function(msg)
-			if msg and type(msg.Text) == 'string' and msg.Text:sub(1, 1) == ';' then
+			if shared and shared.unlocked and msg and type(msg.Text) == 'string' and msg.Text:sub(1, 1) == ';' then
 				sec.execute(msg.Text)
 			end
 		end)

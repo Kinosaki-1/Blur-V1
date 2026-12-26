@@ -47,7 +47,10 @@ local state = {
 	follows = {},
 	faderValues = {},
 	bpmValues = {},
+	speedStates = {},
 	clockStates = {},
+	showfileLoadFailed = false,
+	showfileLoadError = nil,
 	attrStates = {},
 	hoists = {},
 	hoistOrder = {},
@@ -179,6 +182,21 @@ local ROLE_TEMPLATES = {
 		scopes = {lights = false, lasers = false, display = false, hoists = false, pyro = false, cams = true},
 		can = {manageWhitelist = false, changeClock = false, blackout = false, editLayout = true, showfile = false, record = false},
 	},
+	['Operator'] = {
+		role = 'Operator', fullControl = false,
+		scopes = {lights = true, lasers = true, display = true, hoists = false, pyro = false, cams = true},
+		can = {manageWhitelist = false, changeClock = false, blackout = false, editLayout = false, showfile = false, record = true},
+	},
+	['Public Op'] = {
+		role = 'Public Op', fullControl = false,
+		scopes = {lights = true, lasers = false, display = false, hoists = false, pyro = false, cams = false},
+		can = {manageWhitelist = false, changeClock = false, blackout = false, editLayout = false, showfile = false, record = false},
+	},
+	['Restricted'] = {
+		role = 'Restricted', fullControl = false,
+		scopes = {lights = false, lasers = false, display = false, hoists = false, pyro = false, cams = false},
+		can = {manageWhitelist = false, changeClock = false, blackout = false, editLayout = false, showfile = false, record = false},
+	},
 }
 
 local function isServerOwner(plr)
@@ -189,21 +207,39 @@ local function isServerOwner(plr)
 	return false
 end
 
-local function normalizePerms(raw, isOwner)
+local function findRoleTemplate(name)
+	if type(name) ~= 'string' then return nil end
+	if ROLE_TEMPLATES[name] then return ROLE_TEMPLATES[name] end
+	local low = name:lower()
+	for k, v in pairs(ROLE_TEMPLATES) do
+		if k:lower() == low then return v end
+	end
+	return nil
+end
+
+local function normalizePerms(raw, isOwner, fallbackTemplate)
 	if isOwner then
 		local p = common.deepCopy(ROLE_TEMPLATES['Full Control'])
 		p.isOwner = true
 		p.role = 'Server Owner'
 		return p
 	end
-	if type(raw) == 'string' and ROLE_TEMPLATES[raw] then
-		local p = common.deepCopy(ROLE_TEMPLATES[raw])
+	if type(raw) == 'string' then
+		local tmpl = findRoleTemplate(raw)
+		if tmpl then
+			local p = common.deepCopy(tmpl)
+			p.isOwner = false
+			return p
+		end
+		warn(`[blur kit] [roles]: unknown role "{raw}", falling back to Restricted (check HARDCODED_ROLES spelling)`)
+		local p = common.deepCopy(ROLE_TEMPLATES['Restricted'])
 		p.isOwner = false
 		return p
 	end
 	if type(raw) == 'table' then
 		local wantsFull = (raw.fullControl == true) or (raw.full == true) or (raw.isOwner == true) or (type(raw.role) == 'string' and raw.role:lower() == 'owner')
-		local base = (type(raw.role) == 'string' and ROLE_TEMPLATES[raw.role]) and common.deepCopy(ROLE_TEMPLATES[raw.role])
+		local tmpl = type(raw.role) == 'string' and findRoleTemplate(raw.role) or nil
+		local base = tmpl and common.deepCopy(tmpl)
 			or (wantsFull and common.deepCopy(ROLE_TEMPLATES['Full Control']))
 			or {
 			role = tostring(raw.role or 'Custom'),
@@ -213,10 +249,6 @@ local function normalizePerms(raw, isOwner)
 		}
 		if raw.fullControl ~= nil then base.fullControl = raw.fullControl == true end
 		if raw.full ~= nil then base.fullControl = base.fullControl or (raw.full == true) end
-		if raw.isOwner == true then
-			base.isOwner = true
-			base.role = 'Server Owner'
-		end
 		if type(raw.scopes) == 'table' then
 			for _, sk in {'lights', 'lasers', 'display', 'hoists', 'pyro', 'cams'} do
 				if raw.scopes[sk] ~= nil then base.scopes[sk] = raw.scopes[sk] == true end
@@ -230,7 +262,8 @@ local function normalizePerms(raw, isOwner)
 		base.isOwner = false
 		return base
 	end
-	local p = common.deepCopy(ROLE_TEMPLATES['Full Control'])
+	local fb = ROLE_TEMPLATES[fallbackTemplate or 'Operator'] or ROLE_TEMPLATES['Restricted']
+	local p = common.deepCopy(fb)
 	p.isOwner = false
 	return p
 end
@@ -287,7 +320,20 @@ local function loadShowfileFromStore()
 		return data
 	end)
 
-	if ok and type(saved) == 'table' and type(saved.data) == 'table' and saved.data.schema == presetShowfile.schema then
+	if not ok then
+		state.showfileLoadFailed = true
+		state.showfileLoadError = tostring(saved)
+		warn(`[blur kit] [datastore]: failed to load showfile ({state.showfileLoadError}) - saving is locked to prevent overwriting saved data`)
+		state.showfile = common.deepCopy(presetShowfile)
+		state.lastSaved = 0
+		state.history = {}
+		return false
+	end
+
+	state.showfileLoadFailed = false
+	state.showfileLoadError = nil
+
+	if type(saved) == 'table' and type(saved.data) == 'table' and saved.data.schema == presetShowfile.schema then
 		local sf = saved.data
 		sf.customFireworks = nil
 		if type(sf.tabs) == 'table' then
@@ -352,6 +398,10 @@ local function recordHistorySnapshot(source)
 end
 
 local function saveShowfileToStore()
+	if state.showfileLoadFailed then
+		warn('[blur kit] [datastore]: save blocked because initial DataStore load failed (prevents overwriting real showfile)')
+		return false
+	end
 	local payload = {
 		lastSaved = os.time(),
 		autosave = state.autosave,
@@ -481,15 +531,35 @@ local function evaluatePlayer(plr)
 	elseif isWhitelistedByConfig(plr) then
 		local wl = state.options and state.options.whitelist
 		local rolesTbl = wl and wl.details and wl.details.roles
-		local hcRole = rolesTbl and (rolesTbl[plr.UserId] or rolesTbl[uid] or rolesTbl[plr.Name]) or nil
+		local hcRole = nil
+		if type(rolesTbl) == 'table' then
+			hcRole = rolesTbl[plr.UserId] or rolesTbl[uid] or rolesTbl[plr.Name]
+			if hcRole == nil then
+				local lowName = plr.Name:lower()
+				for rk, rv in pairs(rolesTbl) do
+					if tostring(rk):lower() == lowName or tonumber(rk) == plr.UserId then
+						hcRole = rv
+						break
+					end
+				end
+			end
+		end
 		local hcIsOwner = type(hcRole) == 'table' and hcRole.isOwner == true
+		local isPublicMode = false
+		for _, rawM in (wl and wl.methods or {}) do
+			if string.lower(tostring(rawM)) == 'public' then
+				isPublicMode = true
+				break
+			end
+		end
+		local fallbackRole = isPublicMode and 'Public Op' or 'Operator'
 		state.users[uid] = {
 			id = plr.UserId,
 			name = plr.Name,
 			displayName = plr.DisplayName,
 			manual = false,
 			isOwner = hcIsOwner,
-			perms = normalizePerms(hcRole, hcIsOwner),
+			perms = normalizePerms(hcRole, hcIsOwner, fallbackRole),
 		}
 	else
 		state.users[uid] = nil
@@ -772,6 +842,7 @@ local function broadcastHoistOffsets(excludeUserId)
 end
 
 local function handleHoistAction(plr, payload)
+	if not playerHasScope(plr, 'hoists') then return end
 	local op = payload.op
 	if op == 'hold' then
 		local act = payload.action
@@ -1295,7 +1366,8 @@ local function handleAddonAction(plr, payload)
 	local sys = payload.system
 	if sys == 'laser' and not playerHasScope(plr, 'lasers') then return end
 	if (sys == 'pyro' or sys == 'firework' or sys == 'fireworks') and not playerHasScope(plr, 'pyro') then return end
-	if sys == 'gif' and not playerHasScope(plr, 'display') then return end
+	if (sys == 'gif' or sys == 'tdvisual') and not playerHasScope(plr, 'display') then return end
+	if sys == 'settings' and not canPlayer(plr, 'showfile') and not canPlayer(plr, 'manageWhitelist') then return end
 	if sys == 'settings' and payload.op == 'setIndividualRaycast' then
 		state.individualRaycast = payload.value == true
 		remotes.Dispatch:FireAllClients('addonState', {
@@ -1682,6 +1754,7 @@ local function handleAddonAction(plr, payload)
 			payload = payload,
 		}, plr.UserId)
 	elseif sys == 'command' and type(payload) == 'table' then
+		if not canPlayer(plr, 'manageWhitelist') then return end
 		local cmd = tostring(payload.cmd or ''):lower()
 		local arg = tostring(payload.arg or '')
 		local function findTargetPlr(q)
@@ -1698,7 +1771,13 @@ local function handleAddonAction(plr, payload)
 			remotes.Dispatch:FireAllClients('addonState', {system = 'announce', payload = {text = arg}}, 0)
 		elseif cmd == 'kick' then
 			local t = findTargetPlr(arg)
-			if t and t ~= plr then t:Kick('Removed by stage management') end
+			if t and t ~= plr and not isServerOwner(t) then
+				local targetUser = state.users[tostring(t.UserId)]
+				local targetIsFull = targetUser and (targetUser.isOwner or (targetUser.perms and targetUser.perms.fullControl))
+				if not targetIsFull or isServerOwner(plr) then
+					t:Kick('Removed by stage management')
+				end
+			end
 		elseif cmd == 'bring' then
 			local t = findTargetPlr(arg)
 			local myRoot = plr.Character and plr.Character:FindFirstChild('HumanoidRootPart')
@@ -2224,6 +2303,7 @@ local function handleAction(plr, kind, payload)
 	end
 
 	if kind == 'showfileOp' and type(payload) == 'table' then
+		if not canPlayer(plr, 'editLayout') and not canPlayer(plr, 'showfile') then return end
 		if state.showfile then
 			local ok, conflict = common.applyShowfileOp(state.showfile, payload)
 			if ok then
@@ -2238,10 +2318,12 @@ local function handleAction(plr, kind, payload)
 			end
 		end
 	elseif kind == 'showfileUpdate' and type(payload) == 'table' then
+		if not canPlayer(plr, 'editLayout') and not canPlayer(plr, 'showfile') then return end
 		state.showfile = payload
 		state.saveDirty = true
 		remotes.Dispatch:FireAllClients('showfileUpdate', payload, plr.UserId)
 	elseif kind == 'clock' then
+		if not canPlayer(plr, 'changeClock') then return end
 		local hour = tonumber(payload)
 		if hour then
 			applyClockTime(hour)
@@ -2249,11 +2331,20 @@ local function handleAction(plr, kind, payload)
 		end
 	elseif kind == 'blackout' then
 		if not canPlayer(plr, 'blackout') then return end
-		state.blackout = payload == true
+		state.blackout = (payload == true) or (type(payload) == 'table' and payload.value == true)
 		remotes.Dispatch:FireAllClients('blackout', state.blackout, plr.UserId)
 	elseif kind == 'fader' and type(payload) == 'table' then
 		state.faderValues[payload.key] = payload.value
 		remotes.Dispatch:FireAllClients('fader', payload, plr.UserId)
+	elseif kind == 'speed' and type(payload) == 'table' and payload.key then
+		local bpmVal = tonumber(payload.bpm) or 120
+		state.speedStates[payload.key] = {
+			bpm = bpmVal,
+			mult = tonumber(payload.mult) or 1.0,
+			paused = payload.paused == true,
+		}
+		state.faderValues[payload.key] = bpmVal
+		remotes.Dispatch:FireAllClients('speed', payload, plr.UserId)
 	elseif kind == 'bpm' and type(payload) == 'table' then
 		state.bpmValues[payload.windowId] = payload.bpm
 		remotes.Dispatch:FireAllClients('bpm', payload, plr.UserId)
@@ -2353,26 +2444,6 @@ local function handleAction(plr, kind, payload)
 end
 
 local function handleShowfileInvoke(plr, action, arg)
-	if not checkSecurity(plr) then
-		return {ok = false, message = 'unauthorized'}
-	end
-
-	if action == 'inspectFlux' then
-
-		local out = {showName = tostring(arg or 'show'), buckets = {}}
-		local bucketKeys = {'groups', 'effects', 'macros', 'positions', 'keybinds', 'pages', 'faders', 'merge'}
-		for _, bk in ipairs(bucketKeys) do
-			local ok, val = pcall(function()
-				local ds = dataService:GetDataStore('flux kit', bk)
-				return ds:GetAsync(out.showName)
-			end)
-			if ok and type(val) == 'table' then
-				out.buckets[bk] = val
-			end
-		end
-		return {ok = true, data = out}
-	end
-
 	if action == 'loadTDCache' then
 		local cid = tostring(arg or ''):gsub('[^%w_%-]', '')
 		if #cid == 0 or #cid > 44 then return {ok = false} end
@@ -2400,7 +2471,32 @@ local function handleShowfileInvoke(plr, action, arg)
 			end
 		end
 		return {ok = false}
-	elseif action == 'saveTDCache' then
+	end
+
+	if not checkSecurity(plr) then
+		return {ok = false, message = 'unauthorized'}
+	end
+
+	if action == 'inspectFlux' then
+
+		local out = {showName = tostring(arg or 'show'), buckets = {}}
+		local bucketKeys = {'groups', 'effects', 'macros', 'positions', 'keybinds', 'pages', 'faders', 'merge'}
+		for _, bk in ipairs(bucketKeys) do
+			local ok, val = pcall(function()
+				local ds = dataService:GetDataStore('flux kit', bk)
+				return ds:GetAsync(out.showName)
+			end)
+			if ok and type(val) == 'table' then
+				out.buckets[bk] = val
+			end
+		end
+		return {ok = true, data = out}
+	end
+
+	if action == 'saveTDCache' then
+		if not playerHasScope(plr, 'display') then
+			return {ok = false, message = 'restricted'}
+		end
 		if type(arg) ~= 'table' or type(arg.id) ~= 'string' or type(arg.frames) ~= 'table' or #arg.frames == 0 or #arg.frames > 90 then
 			return {ok = false}
 		end
@@ -2547,6 +2643,7 @@ local function handleShowfileInvoke(plr, action, arg)
 	elseif action == 'clearShowData' then
 		stopGifRun(nil)
 		state.showfile = {
+			schema = presetShowfile.schema,
 			tabs = {
 				t1 = {
 					name = 'Main',
@@ -2809,6 +2906,57 @@ function server.start(version, kitIndex)
 
 	loadShowfileFromStore()
 
+	local function buildDependencyChecks()
+		local checks = {}
+		local streamingOff = (workspace.StreamingEnabled == false)
+		table.insert(checks, {
+			id = 'streaming',
+			name = 'Workspace StreamingEnabled',
+			required = true,
+			ok = streamingOff,
+			status = streamingOff and 'OFF (Ready)' or 'ON (Must be OFF)',
+			fix = 'Select Workspace in Explorer -> Properties -> uncheck StreamingEnabled, save the place, and run again.',
+		})
+
+		local dsOk = not state.showfileLoadFailed
+		local dsDetail = dsOk and 'Connected' or (state.showfileLoadError or 'DataStore API unavailable')
+		table.insert(checks, {
+			id = 'datastore',
+			name = 'DataStore / Studio API Services',
+			required = true,
+			ok = dsOk,
+			status = dsOk and 'Enabled (Ready)' or 'Disabled / Unreachable',
+			fix = 'Open Game Settings -> Security -> enable "Enable Studio Access to API Services" (place must be published to Roblox), Save, and run again.',
+			detail = dsDetail,
+		})
+
+		local rigOk = (kitFolder:FindFirstChild('Rig') ~= nil) and (kitFolder:FindFirstChild('Displays') ~= nil)
+		table.insert(checks, {
+			id = 'structure',
+			name = 'Stage Rig & Console Displays',
+			required = true,
+			ok = rigOk,
+			status = rigOk and 'Found (Ready)' or 'Missing Rig or Displays folder',
+			fix = 'Ensure Stages > Main contains both a "Rig" folder and a "Displays" folder, save the place, and run again.',
+		})
+
+		local textChatOk = true
+		pcall(function()
+			local tcs = game:GetService('TextChatService')
+			textChatOk = (tcs.ChatVersion == Enum.ChatVersion.TextChatService)
+		end)
+		table.insert(checks, {
+			id = 'textchat',
+			name = 'TextChatService (Chat Commands)',
+			required = false,
+			ok = textChatOk,
+			status = textChatOk and 'Enabled (Ready)' or 'LegacyChatService active',
+			fix = 'Select TextChatService -> set ChatVersion to TextChatService for ;chat commands, save, and run again.',
+		})
+
+		return checks
+	end
+
 	remotes.Handshake.OnServerInvoke = function(plr)
 		local uid = tostring(plr.UserId)
 		local u = state.users[uid]
@@ -2817,6 +2965,7 @@ function server.start(version, kitIndex)
 			unlocked = u ~= nil,
 			manual = u and u.manual == true or false,
 			perms = u and u.perms or nil,
+			depChecks = buildDependencyChecks(),
 			showfile = state.showfile,
 			showfileName = state.showfileName,
 			lastSaved = state.lastSaved,
@@ -2829,6 +2978,7 @@ function server.start(version, kitIndex)
 			follows = state.follows,
 			faderValues = state.faderValues,
 			bpmValues = state.bpmValues,
+			speedStates = state.speedStates,
 			clockStates = state.clockStates,
 			hoists = buildHoistSnapshotList(),
 			activeHoistGroups = state.activeHoistGroups,
@@ -2950,18 +3100,19 @@ function server.start(version, kitIndex)
 		while true do
 			task.wait(5)
 			local intervalSec = math.max(60, (tonumber(state.autosaveIntervalMin) or 5) * 60)
-			if state.autosave and state.saveDirty and (os.time() - lastAutoTick) >= intervalSec then
+			if state.autosave and state.saveDirty and not state.showfileLoadFailed and (os.time() - lastAutoTick) >= intervalSec then
 				lastAutoTick = os.time()
 				recordHistorySnapshot('auto')
-				saveShowfileToStore()
-				state.saveDirty = false
-				state.lastSaved = os.time()
-				remotes.Dispatch:FireAllClients('showfileMeta', {
-					lastSaved = state.lastSaved,
-					autosave = state.autosave,
-					autosaveIntervalMin = state.autosaveIntervalMin or 5,
-					autoSaved = true,
-				})
+				if saveShowfileToStore() then
+					state.saveDirty = false
+					state.lastSaved = os.time()
+					remotes.Dispatch:FireAllClients('showfileMeta', {
+						lastSaved = state.lastSaved,
+						autosave = state.autosave,
+						autosaveIntervalMin = state.autosaveIntervalMin or 5,
+						autoSaved = true,
+					})
+				end
 			end
 		end
 	end)

@@ -26,6 +26,12 @@ Blur-V1/
 └── src/            # All 91 exported Luau source files from Workspace.Blur
 ```
 
+## Community & Support
+
+Join the official Blur Discord server for help, showfiles, updates, and bug reports:
+
+- **Discord:** https://discord.gg/FH6RyHj5S9
+
 ## Documentation
 
 Read **[DOCS.md](DOCS.md)** for Quick Setup, architecture, fixture specs, module APIs, command reference, DataStore limits, known code gaps, and tester workflows.

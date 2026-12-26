@@ -1234,6 +1234,65 @@ function controller.mountPanel(surfaceGui, panelIndex)
 	welcomePrompt.ZIndex = 198
 	welcomePrompt.Parent = welcomeGroup
 
+	local depGroup = Instance.new('Frame')
+	depGroup.Name = 'depGroup'
+	depGroup.Size = UDim2.fromScale(1, 1)
+	depGroup.BackgroundTransparency = 1
+	depGroup.Visible = false
+	depGroup.ZIndex = 197
+	depGroup.Parent = morphCard
+
+	local depTitle = Instance.new('TextLabel')
+	depTitle.Position = UDim2.fromOffset(36, 26)
+	depTitle.Size = UDim2.new(1, -72, 0, 38)
+	depTitle.BackgroundTransparency = 1
+	depTitle.FontFace = common.font.bold
+	depTitle.Text = 'SETUP REQUIRED - DEPENDENCY CHECK FAILED'
+	depTitle.TextColor3 = common.color.red
+	depTitle.TextSize = 26
+	depTitle.TextXAlignment = Enum.TextXAlignment.Left
+	depTitle.ZIndex = 198
+	depTitle.Parent = depGroup
+
+	local depSub = Instance.new('TextLabel')
+	depSub.Position = UDim2.fromOffset(36, 66)
+	depSub.Size = UDim2.new(1, -72, 0, 26)
+	depSub.BackgroundTransparency = 1
+	depSub.FontFace = common.font.medium
+	depSub.Text = 'Fix the required items below in Roblox Studio, save your place, and run the game again.'
+	depSub.TextColor3 = common.color.textSoft
+	depSub.TextSize = 16
+	depSub.TextXAlignment = Enum.TextXAlignment.Left
+	depSub.ZIndex = 198
+	depSub.Parent = depGroup
+
+	local depList = Instance.new('ScrollingFrame')
+	depList.Position = UDim2.fromOffset(36, 106)
+	depList.Size = UDim2.new(1, -72, 1, -162)
+	depList.BackgroundTransparency = 1
+	depList.BorderSizePixel = 0
+	depList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	depList.CanvasSize = UDim2.fromOffset(0, 0)
+	depList.ScrollBarThickness = 5
+	depList.ZIndex = 198
+	depList.Parent = depGroup
+	local depLayout = Instance.new('UIListLayout')
+	depLayout.Padding = UDim.new(0, 10)
+	depLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	depLayout.Parent = depList
+
+	local depFooter = Instance.new('TextLabel')
+	depFooter.Position = UDim2.new(0, 36, 1, -44)
+	depFooter.Size = UDim2.new(1, -72, 0, 28)
+	depFooter.BackgroundTransparency = 1
+	depFooter.FontFace = common.font.medium
+	depFooter.Text = 'Need help? Join the Blur Discord: https://discord.gg/FH6RyHj5S9'
+	depFooter.TextColor3 = common.color.textDim
+	depFooter.TextSize = 15
+	depFooter.TextXAlignment = Enum.TextXAlignment.Left
+	depFooter.ZIndex = 198
+	depFooter.Parent = depGroup
+
 	local startPress = Instance.new('TextButton')
 	startPress.Name = 'press'
 	startPress.Position = UDim2.fromOffset(0, 0)
@@ -3593,8 +3652,118 @@ function controller.mountPanel(surfaceGui, panelIndex)
 	ctrl.refresh()
 
 	local startupDone = false
+	local depBlocked = false
 	local bootSpinning = true
 	local promptPulseConn = nil
+
+	local function getDependencyResults()
+		local list = type(shared.depChecks) == 'table' and shared.depChecks or {}
+		if #list == 0 then
+			local streamingOff = (workspace.StreamingEnabled == false)
+			list = {
+				{
+					id = 'streaming',
+					name = 'Workspace StreamingEnabled',
+					required = true,
+					ok = streamingOff,
+					status = streamingOff and 'OFF (Ready)' or 'ON (Must be OFF)',
+					fix = 'Select Workspace in Explorer -> Properties -> uncheck StreamingEnabled, save the place, and run again.',
+				},
+			}
+		end
+		local hasFail = false
+		for _, item in ipairs(list) do
+			if item.required ~= false and item.ok == false then
+				hasFail = true
+			end
+		end
+		return list, hasFail
+	end
+
+	local function showDependencyBlockCard(checks)
+		if not startupLayer.Parent then return end
+		bootSpinning = false
+		depBlocked = true
+		startPress.Visible = false
+		startPress.Active = false
+
+		ringGrad.Transparency = NumberSequence.new(0)
+		ringGrad.Color = ColorSequence.new(common.color.red, common.color.red)
+		morphStroke.Color = common.color.red
+		common.tween(morphStroke, 0.35, {Thickness = 2.5, Transparency = 0.05})
+
+		common.tween(bootMark, 0.16, {TextTransparency = 1})
+		common.tween(bootStatusLbl, 0.16, {TextTransparency = 1})
+
+		local wooshInfo = TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		game:GetService('TweenService'):Create(morphCard, wooshInfo, {Size = UDim2.fromOffset(920, 560)}):Play()
+		game:GetService('TweenService'):Create(morphCorner, wooshInfo, {CornerRadius = UDim.new(0, 26)}):Play()
+
+		for _, child in ipairs(depList:GetChildren()) do
+			if child:IsA('Frame') then child:Destroy() end
+		end
+		for idx, item in ipairs(checks) do
+			local row = Instance.new('Frame')
+			row.LayoutOrder = idx
+			row.Size = UDim2.new(1, -8, 0, item.ok and 56 or 92)
+			row.BackgroundColor3 = common.color.tile
+			row.BorderSizePixel = 0
+			row.ZIndex = 199
+			row.Parent = depList
+			makeCorner(row, 12)
+			makeStroke(row, item.ok and Color3.fromRGB(65, 195, 115) or (item.required ~= false and common.color.red or Color3.fromRGB(240, 185, 65)), 1.2, 0.25)
+
+			local badge = Instance.new('TextLabel')
+			badge.Position = UDim2.fromOffset(14, 14)
+			badge.Size = UDim2.fromOffset(72, 26)
+			badge.BackgroundColor3 = item.ok and Color3.fromRGB(34, 125, 72) or (item.required ~= false and Color3.fromRGB(165, 38, 42) or Color3.fromRGB(155, 112, 28))
+			badge.BorderSizePixel = 0
+			badge.FontFace = common.font.bold
+			badge.Text = item.ok and 'PASS' or (item.required ~= false and 'FAIL' or 'WARN')
+			badge.TextColor3 = common.color.white
+			badge.TextSize = 13
+			badge.ZIndex = 200
+			badge.Parent = row
+			makeCorner(badge, 7)
+
+			local nameLbl = Instance.new('TextLabel')
+			nameLbl.Position = UDim2.fromOffset(98, 12)
+			nameLbl.Size = UDim2.new(1, -116, 0, 28)
+			nameLbl.BackgroundTransparency = 1
+			nameLbl.FontFace = common.font.bold
+			nameLbl.Text = `{item.name}  ({item.status or (item.ok and 'OK' or 'Action Needed')})`
+			nameLbl.TextColor3 = common.color.white
+			nameLbl.TextSize = 17
+			nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+			nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+			nameLbl.ZIndex = 200
+			nameLbl.Parent = row
+
+			if not item.ok then
+				local fixLbl = Instance.new('TextLabel')
+				fixLbl.Position = UDim2.fromOffset(98, 42)
+				fixLbl.Size = UDim2.new(1, -116, 0, 42)
+				fixLbl.BackgroundTransparency = 1
+				fixLbl.FontFace = common.font.regular
+				fixLbl.Text = tostring(item.fix or 'Enable this setting in Roblox Studio, save, and restart.')
+				fixLbl.TextColor3 = common.color.textSoft
+				fixLbl.TextSize = 14
+				fixLbl.TextWrapped = true
+				fixLbl.TextXAlignment = Enum.TextXAlignment.Left
+				fixLbl.TextYAlignment = Enum.TextYAlignment.Top
+				fixLbl.ZIndex = 200
+				fixLbl.Parent = row
+			end
+		end
+
+		task.delay(0.22, function()
+			if not startupLayer.Parent then return end
+			bootMark.Visible = false
+			bootStatusLbl.Visible = false
+			welcomeGroup.Visible = false
+			depGroup.Visible = true
+		end)
+	end
 
 	runService.RenderStepped:Connect(function(dt)
 		if bootSpinning and startupLayer.Parent and ringGrad.Parent then
@@ -3658,15 +3827,25 @@ function controller.mountPanel(surfaceGui, panelIndex)
 		local totalGuis = math.max(1, #instances)
 		local stages = {
 			'Starting',
+			'Checking dependencies',
 			`Connecting {totalGuis} {totalGuis == 1 and 'display' or 'displays'}`,
 			'Loading showfile',
-			'Ready',
 		}
 		for _, label in stages do
 			if not startupLayer.Parent then return end
 			bootStatusLbl.Text = label
 			task.wait(0.26)
 		end
+		if not startupLayer.Parent then return end
+		local depListRes, hasDepFail = getDependencyResults()
+		if hasDepFail then
+			bootStatusLbl.Text = 'Setup required'
+			startupDone = true
+			showDependencyBlockCard(depListRes)
+			return
+		end
+		bootStatusLbl.Text = 'Ready'
+		task.wait(0.22)
 		if not startupLayer.Parent then return end
 		startupDone = true
 		showWelcomeCard()
@@ -3692,7 +3871,7 @@ function controller.mountPanel(surfaceGui, panelIndex)
 	end)
 
 	function ctrl.enterPanel()
-		if entered or not startupDone or not shared.unlocked or not startupLayer.Parent then return end
+		if entered or depBlocked or not startupDone or not shared.unlocked or not startupLayer.Parent then return end
 		entered = true
 		if promptPulseConn then
 			promptPulseConn:Disconnect()
@@ -3730,7 +3909,7 @@ function controller.mountPanel(surfaceGui, panelIndex)
 	end
 
 	local function onStartPress()
-		if not startupDone or not shared.unlocked then return end
+		if depBlocked or not startupDone or not shared.unlocked then return end
 		for _, inst in instances do
 			if inst.enterPanel then
 				inst.enterPanel()
